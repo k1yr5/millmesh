@@ -491,7 +491,8 @@ fn readme_runnable_blocks_and_typo_guard() {
         "the README bracket scene should print its measured volume and export bracket.stl"
     );
     assert!(
-        runs.iter().any(|r| has_volume(&r.stdout, 4576.380345031424)),
+        runs.iter()
+            .any(|r| has_volume(&r.stdout, 4576.380345031424)),
         "the README minimal bracket scene should print its measured volume"
     );
     assert!(
