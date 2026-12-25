@@ -1,7 +1,7 @@
 # millmesh
 
 [![CI](https://img.shields.io/badge/CI-passing-brightgreen)](.github/workflows/ci.yml)
-[![tests](https://img.shields.io/badge/tests-54%20passing-brightgreen)](#tests)
+[![tests](https://img.shields.io/badge/tests-61%20passing-brightgreen)](#tests)
 [![release binary](https://img.shields.io/badge/release%20binary-350%20KiB-blue)](#benchmarks)
 [![dependencies](https://img.shields.io/badge/dependencies-0-blueviolet)](#architecture)
 [![MCP](https://img.shields.io/badge/MCP-stdio-8a2be2)](#mcp-server)
@@ -26,7 +26,7 @@ exported out/bracket.ascii.stl (stl-ascii, 536125 bytes)
 exported out/bracket.obj (obj, 214412 bytes)
 ```
 
-Measured release binary on Windows 11 x86_64 MSVC: **358,400 bytes (350 KiB)** — about 0.34 MiB. See [Benchmarks](#benchmarks).
+Measured release binary on Windows 11 x86_64 MSVC: **359,424 bytes (351 KiB)** — about 0.34 MiB. See [Benchmarks](#benchmarks).
 
 ---
 
@@ -266,7 +266,7 @@ Minimal session (one JSON object per line):
 {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"csg","arguments":{"operation":"difference","a":"box(10, 10, 10)","b":"box(4, 4, 20).translate(3, 3, -5)"}}}
 ```
 
-The `model_dsl` call returns a file list like `[{"name":"part.stl","format":"stl-binary","bytes":<84+50*triangles>,"metrics":{...}}]` and top-level metrics with `volume: 840`, `watertight: true`. `tools/mesh_info` accepts either DSL or STL bytes, so agents can measure geometry they just exported.
+The `model_dsl` call returns a file list like `[{"name":"part.stl","format":"stl-binary","bytes":<84+50*triangles>,"metrics":{...}}]` and top-level metrics with `volume: 840`, `watertight: true`. The `mesh_info` tool accepts **exactly one** of `source`, `stl_base64`, or `path`, so agents can measure DSL expressions, STL bytes, or STL files they just exported; passing zero or multiple sources returns a clean `isError: true` tool error.
 
 ---
 
@@ -285,6 +285,7 @@ src/
   lib.rs         library exports
 tests/
   cli.rs         real-binary CLI, example, REPL and info tests
+  docs.rs        runs every mm block in README, DSL_GUIDE and SHOWCASE against the binary
   mcp_stdio.rs   real-binary MCP framing/session tests
 examples/        bracket.mm, phone_stand.mm, vase.mm, dice.mm
 ```
@@ -323,7 +324,7 @@ Measured on **2026-12-25** with the release profile (`opt-level = "z"`, LTO, one
 | `millmesh run examples/vase.mm --out out` | 27.4 ms | 64-segment revolve; 2,176 tris; 2 files |
 | `millmesh run examples/dice.mm --out out` | 712.2 ms | 21 faceted pip cuts; 4,824 tris; 2 files |
 | `millmesh info out/bracket.stl` | 13.0 ms | parse 118,684-byte binary STL, weld, measure |
-| **Release binary size** | **358,400 bytes (350 KiB)** | `target/release/millmesh.exe`; target is under 2 MB |
+| **Release binary size** | **359,424 bytes (351 KiB)** | `target/release/millmesh.exe`; target is under 2 MB |
 
 These numbers are from one machine and will differ by platform and CPU; Linux/macOS binary sizes and timings are not measured here. The performance-test bar for changes: keep the release binary under 2 MB, `cargo test` under a few seconds, and all examples watertight.
 
@@ -337,13 +338,13 @@ This is a deliberately narrow comparison; see [docs/COMPARISON.md](docs/COMPARIS
 |---|---|---|---|
 | What it is | Small pure-Rust mesh kernel + `.mm` DSL + CLI + MCP | Broad pure-Rust, agent-native 3D modeling engine (workspace, WASM + native) | Full 3D creation suite scripted in Python with `--background` |
 | License | **MIT** | GPL-3.0-or-later | GPL-3.0-or-later |
-| Install weight | **358,400-byte binary** measured on Windows x86_64; zero third-party crates | Pure Rust; its README in Dec 2026 reports ~2.96 MB WASM and ~5.7–7.2 MB native builds (per [docs/COMPARISON.md](docs/COMPARISON.md)) | Roughly 1 GB installed (varies by platform/version); hundreds of MB is the usual order of magnitude |
+| Install weight | **359,424-byte binary** measured on Windows x86_64; zero third-party crates | Pure Rust; its README in Dec 2026 reports ~2.96 MB WASM and ~5.7-7.2 MB native builds (per [docs/COMPARISON.md](docs/COMPARISON.md)) | Roughly 1 GB installed (varies by platform/version); hundreds of MB is the usual order of magnitude |
 | Modeling surface | Primitives, extrude, revolve, transforms, BSP CSG, measurements, STL/OBJ export, STL import | ~20 formats, smooth/SDF booleans, fillets, shells, lofts, STEP export, built-in rendering, assertions, agent-oriented pipe language | Everything: modeling, modifiers, sculpting, rendering, simulation, import/export via add-ons |
 | Agent interface | Built-in stdio MCP + CLI + REPL + embeddable Rust library | Built-in MCP + CLI + skills; WASM/native | DIY: agent writes `bpy` scripts and shells out |
 | Best fit | Agents and scripts that need a tiny offline kernel for parametric parts and printable STL, with a permissive license | Agents that need a wider modeling/rendering/format feature set and can take GPL-3.0-or-later | Visual or heavy mesh workflows where install size and Python are acceptable |
 | Not for | STEP/B-rep, fillets, rendering, heavy mesh booleans | Minimal-binary, MIT-licensed embedding | Small containers, offline-only tiny agents, MIT licensing |
 
-millmesh does **not** claim to replace Blender, sculta, OpenSCAD, CadQuery or manifold3d. It offers a different point in the design space: a 350 KiB MIT-licensed kernel that an agent can run, measure and trust for modest parts.
+millmesh does **not** claim to replace Blender, sculta, OpenSCAD, CadQuery or manifold3d. It offers a different point in the design space: a 351 KiB MIT-licensed kernel that an agent can run, measure and trust for modest parts.
 
 | Feature | millmesh | sculta (wave flagship) | Headless Blender |
 |---|:---:|:---:|:---:|
@@ -370,13 +371,16 @@ cargo build --release
 
 Current result (Rust 1.100.1, Windows 11):
 
-- **48 unit tests** — primitives counts/volumes/areas, watertightness, transforms, CSG volumes + watertight repair, STL binary/ASCII round-trips, OBJ structure, JSON parser/serializer, DSL lexer/parser/evaluator/errors/export sandbox, MCP base64, protocol dispatch, tool calls and in-process framing.
-- **4 CLI integration tests** — real binary: `eval`, `run` on all four examples, `info` on binary and ASCII STL, REPL persistence/exports/reset, help/version/error paths.
-- **2 MCP stdio integration tests** — real binary session with newline-delimited framing (initialize, notification, tools/list, all four tools, ping) and a `Content-Length` framed exchange.
-- Total: **54 tests passing** in roughly 5 seconds.
+- **49 unit tests** — primitives counts/volumes/areas, watertightness, transforms, CSG volumes + watertight repair, STL binary/ASCII round-trips, OBJ structure, JSON parser/serializer, DSL lexer/parser/evaluator/errors/export sandbox/UTF-8 BOM handling, MCP base64, protocol dispatch, tool calls, `mesh_info` exactly-one-source enforcement, and in-process framing.
+- **5 CLI integration tests** — real binary: `eval`, `run` on all four examples, `info` on binary and ASCII STL, REPL persistence/exports/reset, UTF-8 BOM scene files, help/version/error paths.
+- **4 docs regression tests** — execute all seven `mm` blocks in `docs/DSL_GUIDE.md`, all five `docs/SHOWCASE.md` scenes and both `README.md` scenes verbatim through `millmesh run`; verify SHOWCASE metrics against the printed tables and re-import every exported STL; guard against stale placement/tolerance text, NUL bytes and `mesh_info` tool-name typos.
+- **3 MCP stdio integration tests** — real binary session with newline-delimited framing (initialize, notification, tools/list, all four tools, ping), a `Content-Length` framed exchange, and `mesh_info` multiple-source rejection plus BOM-prefixed DSL input.
+- Total: **61 tests passing** in roughly 7 seconds of test execution.
 
 Selected guarantees enforced by tests:
 - `box(3,4,5)`: 8 vertices, 12 triangles, volume 60, area 94, watertight.
+- A `.mm` file, `eval` expression, or MCP source beginning with a UTF-8 BOM (`U+FEFF`) is accepted and runs normally.
+- `mesh_info` accepts exactly one of `source`, `stl_base64`, or `path`; zero sources or any combination of two/three returns `isError: true` with a message stating that exactly one is required (explicit `null` values count as absent).
 - Sphere/cylinder/cone/torus volumes and areas match analytic values within their polygon budget; a 32-segment sphere is within 2%.
 - Box minus a centred 64-sided cylinder: volume matches the polygonal value to 0.01, within 0.6 of `1000 - 90π`, watertight.
 - Extrude handles clockwise input, collinear points and concave polygons (L-shape area/volume exact); rejects bow-ties and zero area.
@@ -413,7 +417,7 @@ Have a use case that needs something else? Open an issue — see [CONTRIBUTING.m
 - [launch/LAUNCH.md](launch/LAUNCH.md) — launch posts (Show HN, X, Reddit).
 - [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [CONTRIBUTING.md](CONTRIBUTING.md).
 
-This README, the source code and the tests are canonical. Some deep-dive docs were drafted in parallel and may describe older syntax or placement conventions; if they disagree with this README or `cargo test`, the README and code win (and a PR to fix the doc is welcome).
+This README, the source code and the tests are canonical. The deep-dive guides in `docs/` (`DSL_GUIDE.md`, `SHOWCASE.md`, `FAQ.md`, `DEMO_SCRIPT.md`) are aligned with and regression-checked against the shipped 0.1.0 binary; if anything ever disagrees, the README, code and `cargo test` win (and a PR to fix the doc is welcome).
 
 ---
 

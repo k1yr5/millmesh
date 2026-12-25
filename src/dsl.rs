@@ -123,6 +123,10 @@ struct Lexer {
 
 impl Lexer {
     fn new(src: &str) -> Self {
+        // Accept UTF-8 files saved with a byte-order mark (PowerShell 5.1's
+        // `-Encoding UTF8`, many Windows editors): U+FEFF at the very start is
+        // not part of the program.
+        let src = src.strip_prefix('\u{feff}').unwrap_or(src);
         Lexer {
             chars: src.chars().collect(),
             pos: 0,
@@ -2126,5 +2130,22 @@ mod tests {
         }
         let empty = parse_program("  // only a comment\n").unwrap();
         assert!(empty.statements.is_empty());
+    }
+
+    #[test]
+    fn utf8_bom_is_stripped_from_source() {
+        // PowerShell 5.1 `Set-Content -Encoding UTF8` and many Windows editors
+        // prepend U+FEFF. It must be ignored at the start of a program.
+        let mut runner = Runner::new(".", ".");
+        let res = runner
+            .run("\u{feff}// BOM then a comment\nx = box(2, 3, 4);\nprint(volume(x));\n")
+            .unwrap();
+        assert_eq!(res.prints, vec!["24".to_string()]);
+        let program = parse_program("\u{feff}1 + 2").unwrap();
+        assert_eq!(program.statements.len(), 1);
+        assert_eq!(
+            runner.run("\u{feff}volume(box(2, 3, 4))").unwrap().value,
+            Value::Num(24.0)
+        );
     }
 }

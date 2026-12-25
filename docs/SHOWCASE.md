@@ -1,38 +1,50 @@
 # Showcase — Five Parts an Agent Builds with millmesh
 
 Five concrete, printable parts, each with a complete `.mm` scene and the
-metrics you should expect. They progress from a two-boolean bracket to a
-multi-cutout enclosure, and together they cover every primitive family except
-`cone`, `torus`, `wedge`, and `revolve`.
+metrics the shipped kernel produces for it. They progress from a two-boolean
+bracket to a multi-cutout enclosure and cover `box`, `cylinder`, `sphere`,
+`wedge`, `extrude`, transforms and CSG. (See [DSL_GUIDE.md](DSL_GUIDE.md) for
+the language tutorial and `examples/` for four more scenes.)
 
 > **How to read this page**
 >
-> - **Syntax:** The scenes use the canonical `.mm` surface (variables, method
->   chaining, `print`, `export`). The parser, tests, `examples/`, and README in
->   the repository are the source of truth for exact spelling; if anything here
->   differs, follow the code. See [DSL_GUIDE.md](DSL_GUIDE.md) for the language
->   tutorial.
-> - **Numbers are approximate.** Volumes and surface areas below are **analytic
->   estimates** computed from the primitive dimensions (using exact regular
->   `n`-gon areas for tessellated cylinders and spheres). They were not
->   transcribed from a benchmark run. Real output tracks them closely for
->   volume and area; triangle and vertex counts after a boolean depend on how
->   the BSP splits faces and are therefore not predicted — read them from
->   `print(part)`.
-> - **Running a scene:** Save it as `<name>.mm` and run it with the CLI (for
->   example `millmesh run <name>.mm`; check the README for the exact verb).
->   The `print` and `export` statements at the bottom do the rest.
-> - **Verify before printing:** every scene here is designed to come out
->   `watertight: true`. If yours doesn't, see
+> - **Every code block is a complete, runnable `.mm` program.** Statements are
+>   separated by semicolons. Save a block as `bracket.mm` (or `stand.mm`,
+>   `dice.mm`, `vase.mm`, `enclosure.mm`) and run it with:
+>
+>   ```bash
+>   millmesh run bracket.mm --out out
+>   ```
+>
+>   Run from the directory containing the scene, or pass its path. Exports go
+>   to `--out out` (default: the current directory). On Windows the binary is
+>   `millmesh.exe`.
+> - **Placement convention:** Z is up, units are millimetres. `box`,
+>   `cylinder`, `cone`, `wedge` and `extrude` grow from the origin into +X, +Y
+>   and +Z, so every part here is already grounded on `z = 0`. `sphere` and
+>   `torus` are centred on the origin; `revolve` keeps the z values of its
+>   profile.
+> - **Numbers are measured, not estimated.** Each section's metrics table comes
+>   from running the exact code block above it with the release binary on
+>   Windows 11 x86_64 (`millmesh 0.1.0`, Rust 1.100.1). Volumes and areas are
+>   in mm³ and mm²; the binary STL is `f32`, so `millmesh info out/bracket.stl`
+>   can differ from the printed `f64` volume in the fourth decimal.
+> - **Triangle counts are real.** BSP splitting adds faces around cuts; the
+>   triangle counts below are what the current kernel prints, not a promise
+>   that a future version will split identically. Volume, surface area,
+>   bounding box and watertightness are the stable checks.
+> - **Verify before printing:** every scene here prints `"watertight": true`
+>   and its exported binary STL re-imports as watertight with `millmesh info`.
+>   If yours doesn't, see
 >   [FAQ question 11](FAQ.md#11-my-boolean-result-has-artifacts-or-watertightfalse-what-now).
 
-| # | Part | Primitives used | CSG calls | Expected volume | Bounding box (mm) |
-|---|---|---|---|---:|---|
-| 1 | [Mounting bracket](#1-mounting-bracket) | `box`, `cylinder` | union + 4 differences | ≈ 24.6 cm³ | 60 × 34 × 44 |
-| 2 | [Phone stand](#2-phone-stand) | `extrude`, `box` | 1 difference | ≈ 263.3 cm³ | 72 × 84 × 74 |
-| 3 | [Parametric dice](#3-parametric-dice) | `box`, `sphere` | 21 differences | ≈ 7.14 cm³ | 20 × 20 × 20 |
-| 4 | [Vase via extrude](#4-vase-via-extrude) | `extrude` ×2 (scaled) | 1 difference | ≈ 103.6 cm³ | 68 × 68 × 90 |
-| 5 | [Enclosure with cutouts](#5-enclosure-with-cutouts) | `box`, `cylinder` | 1 difference + 8 more | ≈ 35.8 cm³ | 90 × 64 × 30 |
+| # | Part | Primitives used | CSG calls | Measured volume | Bounding box (mm) | Triangles |
+|---|---|---|---:|---:|---|---:|
+| 1 | [Mounting bracket](#1-mounting-bracket) | `box`, `cylinder` | 1 union + 4 differences | 24,612 mm³ | 60 × 34 × 44 | 7,134 |
+| 2 | [Phone stand](#2-phone-stand) | `wedge`, `box` | 1 union + 1 difference | 223,811 mm³ | 72 × 84 × 74 | 212 |
+| 3 | [Parametric dice](#3-parametric-dice) | `box`, `sphere` | 21 differences | 7,830 mm³ | 20 × 20 × 20 | 4,824 |
+| 4 | [Faceted vase](#4-faceted-vase) | `extrude` ×2 | 1 difference | 103,601 mm³ | 68 × 68 × 90 | 500 |
+| 5 | [Enclosure with cutouts](#5-enclosure-with-cutouts) | `box`, `cylinder` | 1 + 6 differences | 35,824 mm³ | 90 × 64 × 30 | 1,928 |
 
 ---
 
@@ -42,119 +54,132 @@ multi-cutout enclosure, and together they cover every primitive family except
 thick, 44 mm tall upright, 34 mm deep base, with two M4 clearance holes in the
 base and two in the upright. Give me the STL and confirm it's watertight."*
 
-**What it teaches:** laying a cylinder along Y with `.rotate`, overshooting
-through-cutters, keeping union operands overlapping without flush faces
-(the upright is 2 mm narrower than the base on each side and set 1 mm in from
-the back edge), and naming derived dimensions.
+**What it teaches:** grounding a plate on `z = 0` without half-height
+translations, rotating a grounded cylinder onto the −Y axis for the upright
+holes, overshooting cutters past both faces, and keeping union operands from
+sharing flush side faces.
 
 ```mm
-// bracket.mm — L-bracket, 60 mm wide; two M4 holes in the base, two in the upright
-w        = 60
-d        = 34
-t        = 6
-up_w     = 56
-up_d     = 6
-up_h     = 44
-up_y     = 11       // upright centre on Y: spans y = 8..14, inside the base
-hole_r   = 2.3      // 4.6 mm clearance hole for M4
-hole_seg = 32
-eps      = 3        // cutter overshoot per side
+// bracket.mm — 60 mm wide L-bracket; two M4 holes in the base, two in the upright
+w         = 60;          // base width (X)
+d         = 34;          // base depth (Y)
+t         = 6;           // base thickness (Z)
+up_w      = 56;          // upright width, inset 2 mm each side
+up_d      = 6;           // upright thickness (Y)
+up_h      = 44;          // upright height (Z)
+up_y      = 8;           // upright starts at y = 8, ends at y = 14 (inside base)
+hole_r    = 2.3;         // 4.6 mm clearance hole for M4
+hole_seg  = 32;
+eps       = 3;           // cutter overshoot per side
 
-// Base plate standing on z = 0 (x = -30..30, y = -17..17, z = 0..6)
-base = box(w, d, t).translate(0, 0, t / 2)
+// Base plate sits on the build plate: x 0..60, y 0..34, z 0..6.
+base = box(w, d, t);
 
-// Upright (x = -28..28, y = 8..14, z = 0..44), overlapping the base
-upright = box(up_w, up_d, up_h).translate(0, up_y, up_h / 2)
-body = base.union(upright)
+// Upright: x 2..58, y 8..14, z 0..44; overlaps the base by 6 mm in Z.
+upright = box(up_w, up_d, up_h).translate(2, up_y, 0);
+body = base.union(upright);
 
-// Two vertical M4 holes through the base
-bh1 = cylinder(hole_r, t + 2 * eps, hole_seg).translate( 20, -4, t / 2)
-bh2 = cylinder(hole_r, t + 2 * eps, hole_seg).translate(-20, -4, t / 2)
+// Two vertical M4 holes through the base (x 14 and 46, y 25).
+base_hole_1 = cylinder(hole_r, t + 2 * eps, hole_seg).translate(14, 25, -eps);
+base_hole_2 = cylinder(hole_r, t + 2 * eps, hole_seg).translate(46, 25, -eps);
 
-// Two horizontal M4 holes through the upright: lay a Z cylinder along Y
-hole_len = up_d + 2 * eps
-uh1 = cylinder(hole_r, hole_len, hole_seg).rotate(90, 0, 0).translate( 18, up_y, 28)
-uh2 = cylinder(hole_r, hole_len, hole_seg).rotate(90, 0, 0).translate(-18, up_y, 28)
+// Two horizontal M4 holes through the upright at z = 28. A grounded cylinder
+// rotated +90 deg about X points along -Y; translate Y to 14 + eps so it spans
+// y = 5..17 and overshoots both faces of the 8..14 upright.
+upright_hole_1 = cylinder(hole_r, up_d + 2 * eps, hole_seg).rotate(90, 0, 0).translate(16, 14 + eps, 28);
+upright_hole_2 = cylinder(hole_r, up_d + 2 * eps, hole_seg).rotate(90, 0, 0).translate(44, 14 + eps, 28);
 
-part = body.difference(bh1).difference(bh2).difference(uh1).difference(uh2)
+part = body
+    .difference(base_hole_1)
+    .difference(base_hole_2)
+    .difference(upright_hole_1)
+    .difference(upright_hole_2);
 
-print(part)
-export(part, "bracket.stl")
+print(part);
+export(part, "bracket.stl");
 ```
 
-### Expected results (approximate, analytic)
+### Measured results
 
-| Metric | Expected | Derivation |
+| Metric | Measured | Notes |
 |---|---|---|
-| `volume` | **≈ 24,612 mm³** (24.6 cm³) | base `60·34·6 = 12,240` + upright `56·6·44 = 14,784` − overlap `56·6·6 = 2,016` = `25,008`; minus four 32-gon holes of `r = 2.3`, `h = 6` (`≈ 99.1` mm³ each) |
-| `surface_area` | ≈ 10,134 mm² | union surface `9,920` + four holes with net `≈ +53.5` mm² each |
-| `bounding_box.size` | `[60, 34, 44]` mm | X −30…30, Y −17…17, Z 0…44 |
-| `watertight` | `true` (expected) | closed boxes, clean overlaps, cutters overshoot into air |
-| Export | `bracket.stl` | binary STL, millimetres; triangle count not predicted (BSP splits add faces) |
+| `volume` | **≈ 24,612 mm³** (`24611.7013`) | base `60·34·6 = 12,240` + upright `56·6·44 = 14,784` − overlap `56·6·6 = 2,016` = `25,008`; four 32-gon holes of `r = 2.3`, depth `6` remove `4 × 99.07 = 396.3` |
+| `surface_area` | ≈ 10,134 mm² (`10134.1754`) | outer faces plus four hole walls (`2πrh`-like polygon walls) |
+| `triangles` / `vertices` | 7,134 / 3,561 | many are BSP split faces around the four cuts |
+| `bounding_box.size` | `[60, 34, 44]` mm | X 0…60, Y 0…34, Z 0…44 |
+| `watertight` | `true` | closed boxes with clean overlap, cutters overshoot into air |
+| Export | `bracket.stl`, 356,784 bytes | binary STL, 7,134 triangles; re-imports watertight via `millmesh info` |
 
-**Why four holes don't mean four hazards:** every cutter is longer than the
-material it crosses by `eps` on each side, so no cutter cap is ever coplanar
-with a bracket face. The upright's faces sit strictly inside the base footprint
-in X and Y, so the union has no flush side faces.
+**Why four holes don't mean four hazards:** every cutter extends past the
+material on both sides (`eps = 3`), so no cutter end cap is flush with a
+bracket face. The upright is inset 2 mm in X and starts at `y = 8` inside the
+base, and the upright holes avoid the upright's side faces. The base holes sit
+at `y = 25`, clear of the upright at `y = 8…14`.
 
-**Next tweak:** change `up_h` to `60` and add a diagonal brace, or widen `hole_r`
-to `2.9` for M5. Print upright with the base flat on the bed.
+**Next tweak:** change `up_h` to `58` (and `up_y`/hole Z if needed), widen
+`hole_r` to `2.9` for M5 clearance, or change `w`/`d`. Print with the base flat
+on the bed.
 
 ---
 
 ## 2. Phone stand
 
 **Prompt to an agent:** *"Make a printable phone stand about 72 mm wide that
-holds the phone at roughly 40° from vertical, with a lip so it doesn't slide
+holds the phone at roughly 40–50° from vertical, with a lip so it doesn't slide
 off and a cable notch in the lip. 3D print it."*
 
-**What it teaches:** building a real part from **one extruded 2D profile** (no
-risky coplanar unions), orienting it with two rotations, and cutting a single
-clean notch with a box that overshoots every surface.
+**What it teaches:** using the grounded `wedge` primitive for a sloped dock,
+unioning an inset lip without flush side faces, and cutting a cable notch that
+actually removes material with a box that overshoots the lip on all sides.
 
 ```mm
-// stand.mm — 72 mm wide phone stand with raised lip and cable notch
-// Side profile in XY (CCW): x = depth, back 0 -> front 84; y = height
-profile = [
-  [0, 0], [84, 0], [84, 16], [72, 16],
-  [72, 8], [16, 74], [0, 74]
-]
-width   = 72
-notch_w = 18
-notch_d = 10
-notch_h = 6
-notch_z = 10
+// stand.mm — 72 mm wide wedge phone stand with a front lip and cable notch
+width   = 72;       // X
+depth   = 84;       // Y, back (y = 0) to front (y = 84)
+back_h  = 74;       // height of the tall back edge
+lip_h   = 14;       // front lip height
+lip_d   = 6;        // lip depth along Y
+lip_y   = 70;       // lip starts at y = 70 and ends at y = 76
+notch_w = 20;       // cable notch width (X)
+notch_z = 6;        // sill height left under the cable
 
-// Extrude along Z (width), then map: profile x -> depth (Y), profile y -> height (Z)
-stand = extrude(profile, width).rotate(0, -90, 0).rotate(-90, 0, 0).translate(0, 0, 74)
+// Wedge: tall at the back (y = 0, z = 74) and tapering to z = 0 at y = 84.
+base = wedge(width, depth, back_h);
 
-// Cable notch: x in [-9, 9], depth 74..86 (front face at 84 + 2 mm overshoot), z 10..20
-notch = box(notch_w, notch_d + 2, notch_h + 4).translate(0, 84 - notch_d / 2 + 1, notch_z + (notch_h + 4) / 2)
+// Front lip, inset 4 mm from each side so the union has no flush side faces.
+lip = box(width - 8, lip_d, lip_h).translate(4, lip_y, 0);
 
-part = stand.difference(notch)
+// Cable notch: removes the top-centre of the lip, leaving a 6 mm sill.
+notch_w_box = box(notch_w, lip_d + 8, 20).translate((width - notch_w) / 2, lip_y - 4, notch_z);
 
-print(part)
-export(part, "stand.stl")
+part = base.union(lip).difference(notch_w_box);
+
+print(part);
+export(part, "stand.stl");
 ```
 
-### Expected results (approximate, analytic)
+### Measured results
 
-| Metric | Expected | Derivation |
+| Metric | Measured | Notes |
 |---|---|---|
-| `volume` | **≈ 263,304 mm³** (263.3 cm³) | profile area `3,672` mm² × width `72` = `264,384`; minus notch `18 × 10 × 6 = 1,080` |
-| `surface_area` | ≈ 28,816 mm² | `2 × 3,672` ends + perimeter `296.556` × `72` sides + notch net `+120` |
-| `bounding_box.size` | `[72, 84, 74]` mm | X width, Y depth (0 = back, 84 = front), Z height |
-| `watertight` | `true` (expected) | single extruded prism; notch box overshoots front and top and starts inside the lip (`y = 74`, not on a face) |
-| Export | `stand.stl` | binary STL, millimetres; sits on the build plate at `z = 0`; triangle count not predicted |
+| `volume` | **≈ 223,811 mm³** (`223810.7799`) | wedge `0.5·72·84·74 = 223,776` + lip `64·6·14 = 5,376` − lip/wedge overlap − cable notch; the notch cuts through the lip and the front of the sloped ramp, leaving a 6 mm sill |
+| `surface_area` | ≈ 26,280 mm² (`26279.9615`) | measured net surface after union and notch |
+| `triangles` / `vertices` | 212 / 108 | wedge (8 triangles) + lip box; the union and notch split a modest number of faces |
+| `bounding_box.size` | `[72, 84, 74]` mm | X 0…72, Y 0…84, Z 0…74 |
+| `watertight` | `true` | closed wedge and box, notch box overshoots lip front/back/top |
+| Export | `stand.stl`, 10,684 bytes | binary STL, 212 triangles; re-imports watertight |
 
-**Geometry check:** the cradle low point is at depth 72, height 8; the incline
-rises from there to depth 16, height 74 — `atan(66 / 56) ≈ 49.7°` from
-horizontal, so a phone reclines about 40° from vertical. The lip rises to
-`z = 16`, 8 mm above the cradle. The cable notch leaves a 10 mm sill under the
-opening and removes `18 × 10 × 6` mm of lip, enough for a USB-C plug.
+**Geometry check:** the ramp rises from `z = 0` at `y = 84` to `z = 74` at
+`y = 0`; the slope angle is `atan(74 / 84) ≈ 41.4°` from horizontal, so a phone
+resting on it reclines at about 48.6° from vertical. The lip at `y = 70…76`
+reaches `z = 14` (about 2 mm above the ramp surface there), and the cable
+channel is 20 mm wide with a 6 mm sill. The lip is inset 4 mm from each side of
+the 72 mm body.
 
-**Next tweak:** widen `notch_w` to `22`, raise the lip by editing the two `16`
-values in `profile`, or raise `profile` width to `84` for a tablet stand.
+**Next tweak:** widen `notch_w` to `24`, raise or lower `back_h` to change the
+recline angle, adjust `lip_h`/`lip_y` for thicker phones, or raise `width` to
+`84` for a tablet stand. `examples/phone_stand.mm` is an alternative design
+using a separate backrest and a round cable hole.
 
 ---
 
@@ -164,139 +189,144 @@ values in `profile`, or raise `profile` width to `84` for a tablet stand.
 standard 1–6 layout. I want the size and pip size as parameters so I can make a
 16 mm version too."*
 
-**What it teaches:** variables as a real parametric interface (`size`, `pip_r`,
-`pip_off`), spherical dimples cut by spheres centred slightly outside each face
-(so no sphere equator lies exactly in the face plane), and how a "simple" model
-can still need 21 sequential differences.
+**What it teaches:** variables as a real parametric interface, grounded cube
+faces at `0` and `size`, and faceted pip cutters. Each pip is
+`sphere(pip_r, 4)` — a 4-segment sphere, which is a square bipyramid with 8
+triangles. That is deliberate: 21 sequential cuts with 8-triangle cutters
+finish in about half a second in release, while rounder spheres fragment the BSP
+mesh heavily (see [FAQ question 10](FAQ.md#10-what-are-the-performance-limits)).
 
 ```mm
-// dice.mm — parametric D6 with spherical dimple pips
-size    = 20        // edge length (mm); try 16 for a smaller die
-pip_r   = 2.8       // dimple sphere radius
-pip_off = 5         // pip centre offset from the face centre
-embed   = 0.2       // sphere centres sit this far outside the face
-seg     = 24        // sphere segments
+// dice.mm — parametric 20 mm D6 with faceted pip dimples (opposite faces sum to 7)
+size     = 20;      // cube edge (mm)
+pip_r    = 2.3;     // pip cutter radius
+pip_off  = 3.8;     // pip offset from face centre
+row_off  = 4.5;     // extra row offset for the 6-pip face
+diag_off = 3.5;     // diagonal offset for the 2-pip face
+pip_seg  = 4;       // 4-segment sphere = 8-triangle square bipyramid
 
-d = size / 2 + embed    // 10.2 for a 20 mm die
-o = pip_off             // 5
-s = pip_r
-n = seg
+c = size / 2;       // 10
+o = pip_off;        // 3.8
+q = row_off;        // 4.5
+r = diag_off;       // 3.5
+s = pip_r;          // 2.3
+n = pip_seg;        // 4
 
-part = box(size, size, size)
+pip = sphere(s, n);
+part = box(size, size, size);
 
-// +Z face: 1
-part = part.difference(sphere(s, n).translate(0, 0, d))
+// Top face z = size: 1 pip
+part = part.difference(pip.translate(c, c, size));
+// Bottom face z = 0: 6 pips
+part = part.difference(pip.translate(c - o, c - q, 0));
+part = part.difference(pip.translate(c + o, c - q, 0));
+part = part.difference(pip.translate(c - o, c, 0));
+part = part.difference(pip.translate(c + o, c, 0));
+part = part.difference(pip.translate(c - o, c + q, 0));
+part = part.difference(pip.translate(c + o, c + q, 0));
+// Front face y = 0: 2 pips
+part = part.difference(pip.translate(c - r, 0, c + r));
+part = part.difference(pip.translate(c + r, 0, c - r));
+// Back face y = size: 5 pips
+part = part.difference(pip.translate(c - o, size, c - o));
+part = part.difference(pip.translate(c - o, size, c + o));
+part = part.difference(pip.translate(c + o, size, c - o));
+part = part.difference(pip.translate(c + o, size, c + o));
+part = part.difference(pip.translate(c, size, c));
+// Left face x = 0: 3 pips
+part = part.difference(pip.translate(0, c - o, c - o));
+part = part.difference(pip.translate(0, c, c));
+part = part.difference(pip.translate(0, c + o, c + o));
+// Right face x = size: 4 pips
+part = part.difference(pip.translate(size, c - o, c - o));
+part = part.difference(pip.translate(size, c + o, c - o));
+part = part.difference(pip.translate(size, c - o, c + o));
+part = part.difference(pip.translate(size, c + o, c + o));
 
-// -Z face: 6 (two columns of three)
-part = part.difference(sphere(s, n).translate( o, -o, -d))
-part = part.difference(sphere(s, n).translate( o,  0, -d))
-part = part.difference(sphere(s, n).translate( o,  o, -d))
-part = part.difference(sphere(s, n).translate(-o, -o, -d))
-part = part.difference(sphere(s, n).translate(-o,  0, -d))
-part = part.difference(sphere(s, n).translate(-o,  o, -d))
-
-// +Y face: 2 (opposite corners)
-part = part.difference(sphere(s, n).translate(-o, d,  o))
-part = part.difference(sphere(s, n).translate( o, d, -o))
-
-// -Y face: 5 (four corners + centre)
-part = part.difference(sphere(s, n).translate( o, -d,  o))
-part = part.difference(sphere(s, n).translate( o, -d, -o))
-part = part.difference(sphere(s, n).translate(-o, -d,  o))
-part = part.difference(sphere(s, n).translate(-o, -d, -o))
-part = part.difference(sphere(s, n).translate( 0, -d,  0))
-
-// +X face: 3 (diagonal)
-part = part.difference(sphere(s, n).translate(d, -o, -o))
-part = part.difference(sphere(s, n).translate(d,  0,  0))
-part = part.difference(sphere(s, n).translate(d,  o,  o))
-
-// -X face: 4 (four corners)
-part = part.difference(sphere(s, n).translate(-d, -o, -o))
-part = part.difference(sphere(s, n).translate(-d, -o,  o))
-part = part.difference(sphere(s, n).translate(-d,  o, -o))
-part = part.difference(sphere(s, n).translate(-d,  o,  o))
-
-print(part)
-export(part, "dice.stl")
+print(part);
+export(part, "dice.stl");
 ```
 
-### Expected results (approximate, analytic)
+### Measured results
 
-| Metric | Expected | Derivation |
+| Metric | Measured | Notes |
 |---|---|---|
-| `volume` | **≈ 7,138 mm³** (7.14 cm³) | cube `8,000` minus 21 spherical caps, each `π·h²·(R − h/3)` with `R = 2.8`, `h = 2.6` → `41.06` mm³ per pip (analytic; tessellation trims a little) |
-| `surface_area` | ≈ 2,846 mm² | cube `2,400` + 21 dimples × (`2πRh − πa²`) ≈ `+21.2` mm² each, opening radius `a ≈ 2.79` |
-| `bounding_box.size` | `[20, 20, 20]` mm | −10…10 on every axis |
-| `watertight` | `true` (expected) | 21 clean spherical cuts into flat faces |
-| Export | `dice.stl` | binary STL; pip caps are 2.6 mm deep, openings ≈ 5.6 mm across; triangle count not predicted |
+| `volume` | **≈ 7,830 mm³** (`7829.6623`) | cube `8,000` − 21 half-bipyramids. A full `sphere(2.3, 4)` is a square bipyramid of volume `≈ 16.22` mm³; half of it lies inside the cube, so each pip removes `≈ 8.11` mm³ (`21 × 8.11 = 170.34`) |
+| `surface_area` | ≈ 2,563 mm² (`2562.6324`) | cube `2,400` minus 21 flat pip openings plus the 21 faceted dimple walls |
+| `triangles` / `vertices` | 4,824 / 2,414 | 21 cuts, each adding a faceted dimple |
+| `bounding_box.size` | `[20, 20, 20]` mm | X, Y, Z each 0…20 |
+| `watertight` | `true` | pips are well separated on each face; opposite faces sum to 7 |
+| Export | `dice.stl`, 241,284 bytes | binary STL, 4,824 triangles; re-imports watertight (about 0.5 s in release) |
 
-**Parametric check:** for a 16 mm die, set `size = 16`, `pip_off = 4`, keep
-`pip_r = 2.4` or so; because `d = size / 2 + embed`, all 21 pip positions follow
-automatically. Keep `pip_r + pip_off` comfortably below `size / 2` so dimples
-never run into an edge.
+**Parametric check:** to make a 16 mm die, set `size = 16`, `pip_off = 3.0`,
+`row_off = 3.6`, `diag_off = 2.8`, and `pip_r = 2.0`; the expressions for `c`,
+`o`, `q`, and `r` propagate the new positions to all 21 pips. Keep
+`pip_off + row_off + pip_r` comfortably below `size / 2` so pips never break
+through an edge.
 
-**Printing note:** the pips are spherical dimples — they read as recessed dots
-when printed with a 0.4 mm nozzle at 0.12–0.16 mm layers. If you want crisp
-pips, raise `seg` to `32`; if the die feels too light, raise `size`.
+**Printing note:** the dimples are crisp square pyramids (opening about
+4.6 mm across, 2.3 mm deep), which reads well on FDM at 0.12–0.2 mm layers. For
+rounder pips, increase `pip_seg` (for example `6` or `8`) and expect slower
+builds and more triangles; `examples/dice.mm` is a fixed-parameter version of
+this scene.
 
 ---
 
-## 4. Vase via extrude
+## 4. Faceted vase
 
 **Prompt to an agent:** *"Design a faceted vase or pen pot about 90 mm tall
 with an eight-lobed fluted profile, 3 mm floor and walls thick enough to print
 in vase mode or with two perimeters. Use extrusion."*
 
 **What it teaches:** a non-trivial concave polygon in `extrude` (ear clipping
-handles the eight lobes), scaling a copy for the cavity, and reusing one
-profile list for the outer body and the inner cut.
+handles the eight lobes), scaling a copy in XY for the cavity, and using
+grounded extrusions with a cavity that overshoots the open top.
 
 ```mm
-// vase.mm — 8-lobed faceted vase from an extruded star profile
-// 16 vertices CCW: outer radius 34 mm at 0, 45, 90...; valley radius 29 mm at 22.5, 67.5...
+// vase.mm — 8-lobed faceted vase from a star profile extruded along Z
 profile = [
   [34, 0], [26.793, 11.098], [24.042, 24.042], [11.098, 26.793],
   [0, 34], [-11.098, 26.793], [-24.042, 24.042], [-26.793, 11.098],
   [-34, 0], [-26.793, -11.098], [-24.042, -24.042], [-11.098, -26.793],
   [0, -34], [11.098, -26.793], [24.042, -24.042], [26.793, -11.098]
-]
-height     = 90
-cav_h      = 100     // taller than the vase so the cavity opens through the top
-floor      = 3
-wall_scale = 0.8     // cavity radii are 80 % of the outer profile
+];
+height     = 90;
+cav_h      = 100;    // overshoots the top: cavity spans z = floor..103
+floor      = 3;
+wall_scale = 0.8;    // cavity radii are 80% of the outer profile
 
-// Outer body on z = 0 (z = 0..90)
-outer = extrude(profile, height).translate(0, 0, height / 2)
+// Grounded extrude: z = 0..90. Profile is centred in XY by its own coordinates.
+outer = extrude(profile, height);
 
-// Cavity: scale in XY only, then lift so its floor lands at z = 3 (cavity z = 3..103)
-cavity = extrude(profile, cav_h).scale(wall_scale, wall_scale, 1).translate(0, 0, floor + cav_h / 2)
+// Cavity: z = 0..100, scaled in XY, then lifted to z = 3..103.
+cavity = extrude(profile, cav_h).scale(wall_scale, wall_scale, 1).translate(0, 0, floor);
 
-part = outer.difference(cavity)
+part = outer.difference(cavity);
 
-print(part)
-export(part, "vase.stl")
+print(part);
+export(part, "vase.stl");
 ```
 
-### Expected results (approximate, analytic)
+### Measured results
 
-| Metric | Expected | Derivation |
+| Metric | Measured | Notes |
 |---|---|---|
-| `volume` | **≈ 103,599 mm³** (103.6 cm³) | outer area `3,018.61` mm² × `90` = `271,674.6`; cavity area `1,931.91` mm² × `87` (from z = 3 to 90) = `168,076.0` removed |
-| `surface_area` | ≈ 39,829 mm² | outer sides `19,055`, rim `1,086.7`, bottom `3,018.6`, cavity floor `1,931.9`, cavity sides `14,736` |
-| `bounding_box.size` | `[68, 68, 90]` mm | X and Y −34…34, Z 0…90 |
-| `watertight` | `true` (expected) | both solids are extruded simple polygons; cavity overshoots the top by 13 mm |
-| Export | `vase.stl` | binary STL, millimetres; triangle count not predicted |
+| `volume` | **≈ 103,601 mm³** (`103601.2610`) | outer star area `≈ 3,018.6` mm² × `90` − cavity area (`0.8² × 3,018.6 ≈ 1,931.9`) × `87` (from z = 3 to 90); the rounded profile coordinates account for the small difference from the analytic estimate |
+| `surface_area` | ≈ 39,829 mm² (`39829.0142`) | outer sides, rim, bottom, cavity floor, and cavity walls |
+| `triangles` / `vertices` | 500 / 252 | 16-gon profile extruded (224 side/cap triangles) with the cavity cut adding splits |
+| `bounding_box.size` | `[68, 68, 90]` mm | X and Y −34…34, Z 0…90 (grounded floor at z = 0) |
+| `watertight` | `true` | both solids are extruded simple polygons; cavity overshoots the top by 13 mm |
+| Export | `vase.stl`, 25,084 bytes | binary STL, 500 triangles; re-imports watertight |
 
 **Wall thickness:** `6.8 mm` at the lobes (`34 − 0.8 × 34`), `5.8 mm` at the
-valleys (`29 − 0.8 × 29`), `3 mm` floor. The octagonal lobes are 45° apart, so
-the 16-gon reads as a crisp fluted vase rather than a smooth cylinder. Open
-top, closed floor.
+valleys (`29 − 0.8 × 29`), and a `3 mm` floor. The eight lobes are 45° apart,
+so the 16-edge outline reads as a crisp fluted vase rather than a smooth
+cylinder. Open top, closed floor, grounded at `z = 0`.
 
 **Variations:** `wall_scale = 0.86` thins the walls to `≈ 4.8 / 4.1 mm`;
 `height = 120` with `cav_h = 130` makes a taller vase; changing `floor` moves
-the cavity automatically. For a rounder vase, generate a 12- or 16-lobe profile
-from the same recipe instead of editing coordinates by hand.
+the cavity automatically. For a round turned vase, see `examples/vase.mm`,
+which uses `revolve(profile, 64)`.
 
 ---
 
@@ -304,95 +334,107 @@ from the same recipe instead of editing coordinates by hand.
 
 **Prompt to an agent:** *"Make an open-top project enclosure, 90 × 64 × 30 mm
 outer, 2.5 mm walls, 3 mm floor. Add a 12 × 7 mm USB-C port on the front wall
-centered 10 mm up, a 12 mm round button hole on the right wall at mid-height,
+centered 12 mm up, a 12 mm round button hole on the right wall at mid-height,
 and four 3 × 30 mm vent slots in the floor. Export STL."*
 
-**What it teaches:** a hollow shell via box-minus-box, port cutouts on different
-faces (including rotating a cylinder onto the X axis), multiple vent slots,
-and the value of overshooting every cutter.
+**What it teaches:** a hollow shell via box-minus-box in grounded coordinates,
+port cutouts on different faces (including rotating a grounded cylinder onto
+the X axis), multiple vent slots in the floor, and overshooting every cutter.
 
 ```mm
 // enclosure.mm — 90 x 64 x 30 mm vented open-top enclosure, 2.5 mm walls, 3 mm floor
-ow      = 90
-od      = 64
-oh      = 30
-wall    = 2.5
-floor   = 3
-eps     = 2
+ow      = 90;
+od      = 64;
+oh      = 30;
+wall    = 2.5;
+floor   = 3;
+eps     = 2;
 
-port_w  = 12
-port_h  = 7
-port_z  = 10
+port_w  = 12;
+port_h  = 7;
+port_z  = 12;      // port centre height
 
-btn_r   = 6
-btn_z   = 15
-btn_seg = 32
+btn_r   = 6;
+btn_z   = 15;
+btn_seg = 32;
 
-slot_w  = 3
-slot_l  = 30
+slot_w  = 3;
+slot_l  = 30;
 
-// Outer block on z = 0 (x = -45..45, y = -32..32, z = 0..30)
-outer = box(ow, od, oh).translate(0, 0, oh / 2)
+// Outer block grounded on the build plate: x 0..90, y 0..64, z 0..30.
+outer = box(ow, od, oh);
 
-// Cavity: 85 x 59 mm, starts at z = 3 and overshoots the top by 5 mm
-cav_h  = oh - floor + 5
-cavity = box(ow - 2 * wall, od - 2 * wall, cav_h).translate(0, 0, floor + cav_h / 2)
-shell  = outer.difference(cavity)
+// Cavity: 85 x 59 mm, starts at z = 3 and overshoots the open top by 5 mm.
+cav_h  = oh - floor + 5;
+cavity = box(ow - 2 * wall, od - 2 * wall, cav_h).translate(wall, wall, floor);
+shell  = outer.difference(cavity);
 
-// USB-C port through the +Y wall (cutter 2*eps deeper than the wall)
-port = box(port_w, wall + 2 * eps, port_h).translate(0, od / 2, port_z)
+// USB-C port through the front wall (y = 64): cutter spans y = 59.5..66.
+port = box(port_w, wall + 2 * eps, port_h).translate((ow - port_w) / 2, od - wall - eps, port_z - port_h / 2);
 
-// 12 mm button hole through the +X wall (Z cylinder laid along X)
-button = cylinder(btn_r, wall + 2 * eps, btn_seg).rotate(0, 90, 0).translate(ow / 2, 0, btn_z)
+// 12 mm button hole through the right wall (x = 90): lay a Z cylinder along +X.
+button = cylinder(btn_r, wall + 2 * eps, btn_seg).rotate(0, 90, 0).translate(ow - wall - eps, od / 2, btn_z);
 
-// Four 3 x 30 mm vent slots through the 3 mm floor
-slot1 = box(slot_w, slot_l, floor + 2 * eps).translate(-12, 0, floor / 2)
-slot2 = box(slot_w, slot_l, floor + 2 * eps).translate( -4, 0, floor / 2)
-slot3 = box(slot_w, slot_l, floor + 2 * eps).translate(  4, 0, floor / 2)
-slot4 = box(slot_w, slot_l, floor + 2 * eps).translate( 12, 0, floor / 2)
+// Four 3 x 30 mm vent slots through the 3 mm floor, centred on x = 30, 40, 50, 60.
+slot1 = box(slot_w, slot_l, floor + 2 * eps).translate(30 - slot_w / 2, (od - slot_l) / 2, -eps);
+slot2 = box(slot_w, slot_l, floor + 2 * eps).translate(40 - slot_w / 2, (od - slot_l) / 2, -eps);
+slot3 = box(slot_w, slot_l, floor + 2 * eps).translate(50 - slot_w / 2, (od - slot_l) / 2, -eps);
+slot4 = box(slot_w, slot_l, floor + 2 * eps).translate(60 - slot_w / 2, (od - slot_l) / 2, -eps);
 
-part = shell.difference(port).difference(button).difference(slot1).difference(slot2).difference(slot3).difference(slot4)
+part = shell
+    .difference(port)
+    .difference(button)
+    .difference(slot1)
+    .difference(slot2)
+    .difference(slot3)
+    .difference(slot4);
 
-print(part)
-export(part, "enclosure.stl")
+print(part);
+export(part, "enclosure.stl");
 ```
 
-### Expected results (approximate, analytic)
+### Measured results
 
-| Metric | Expected | Derivation |
+| Metric | Measured | Notes |
 |---|---|---|
-| `volume` | **≈ 35,824 mm³** (35.8 cm³) | outer `172,800` − cavity `85 × 59 × 27 = 135,405` = `37,395`; minus port `210`, 32-gon button hole `280.9`, four slots `1,080` |
-| `surface_area` | ≈ 29,149 mm² | shell `29,281`; port net `−73`, button net `−130.7`, slots net `+72` |
-| `bounding_box.size` | `[90, 64, 30]` mm | X −45…45, Y −32…32, Z 0…30 |
-| `watertight` | `true` (expected) | every cutter spans the wall it crosses and overshoots into air or the cavity |
-| Export | `enclosure.stl` | binary STL, millimetres; **open-top shell** (lid/base plate not included); triangle count not predicted |
+| `volume` | **≈ 35,824 mm³** (`35824.0699`) | outer `172,800` − cavity `85·59·27 = 135,405` = `37,395`; minus USB port `210`, 32-gon button hole `280.9`, four floor slots `1,080` |
+| `surface_area` | ≈ 28,404 mm² (`28404.3524`) | open-top shell with port, button hole and slot walls (an earlier analytic sketch of `29,149` over-counted; this is the measured kernel value) |
+| `triangles` / `vertices` | 1,928 / 954 | box cuts plus the 32-gon button cylinder |
+| `bounding_box.size` | `[90, 64, 30]` mm | X 0…90, Y 0…64, Z 0…30 |
+| `watertight` | `true` | every cutter spans the wall it crosses and overshoots into air or the cavity |
+| Export | `enclosure.stl`, 96,484 bytes | binary STL, 1,928 triangles; **open-top shell** (lid not included); re-imports watertight |
 
-**Reading the cavity math:** the cavity cutter is 85 × 59 × 32 centred at
-`z = 19`, so it spans `z = 3…35`. The part above `z = 30` is outside the outer
-box, which is why only `27` mm of cutter height removes material. The 5 mm
-overshoot guarantees no cutter face is coplanar with the open top.
+**Reading the cavity math:** the cavity cutter is 85 × 59 × 32 mm, translated
+to `(2.5, 2.5, 3)`, so it spans `x = 2.5…87.5`, `y = 2.5…61.5`, `z = 3…35`.
+The part above `z = 30` is outside the outer box, which is why only 27 mm of
+cutter height removes material. The 5 mm overshoot guarantees no cutter face is
+coplanar with the open top.
 
 **Mating parts:** the open top takes a simple 90 × 64 × 3 mm lid
-(`box(90, 64, 3).translate(0, 0, 31.5)` exported separately) or a lid with a
-2.4 mm lip that drops into the 85 × 59 mm opening, with `0.3` mm clearance per
-side if you want a slip fit. Keep the lid in its own `.mm` file, as one STL per
-printed part.
+(`box(90, 64, 3)` exported separately) or a lid with a 2.4 mm lip sized for the
+85 × 59 mm opening, allowing roughly 0.1–0.3 mm clearance per side depending on
+your printer. Keep the lid in its own `.mm` file, as one STL per printed part.
 
-**Next tweak:** shift `port_z` to `12`, swap `port_w`/`port_h` for a micro-USB
-opening, or add slots by copying a `slot` line with a new X offset.
+**Next tweak:** change `port_z` to `15`, swap `port_w`/`port_h` for a micro-USB
+opening, or copy a `slot` line with a new X offset. A 12 mm button hole fits a
+standard 12 mm panel-mount button; adjust `btn_r` for your part.
 
 ---
 
 ## What these five have in common
 
 - **Parameters live at the top.** Every scene can be resized by editing a
-  handful of numbers, and derived values (`d = size / 2 + embed`,
-  `cav_h = oh - floor + 5`) keep the geometry consistent.
+  handful of numbers, and derived values (`c = size / 2`, `cav_h = oh - floor + 5`)
+  keep the geometry consistent.
 - **Every cutter overshoots.** No cutter end cap is left coplanar with a face.
-- **No kissing solids.** The bracket's union overlaps; everything else is one
-  solid minus cutters.
-- **Millimetre scale, Z up, flat base at `z = 0`.** Ready for a slicer.
+- **No kissing solids.** The bracket's upright and the stand's lip overlap
+  their bases cleanly; the other parts are one solid minus cutters.
+- **Millimetre scale, Z up, grounded at `z = 0`.** Ready for a slicer without
+  half-height translation tricks.
 - **`print` before `export`.** Metrics are the contract; the STL is the output.
+- **Measured, not guessed.** All five scenes ran verbatim with the release
+  binary, printed `"watertight": true`, and re-imported watertight with
+  `millmesh info`.
 
 For the language itself, see [DSL_GUIDE.md](DSL_GUIDE.md). For tolerance
 tables, failure modes, and tool comparisons, see [FAQ.md](FAQ.md) and

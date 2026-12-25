@@ -5,27 +5,27 @@ Everything below is ready to post or adapt. Replace `https://github.com/wrong-ne
 ## 5 title hooks
 
 1. **Blender is 400 MB. Your agent needs 1 MB.** — primary tagline for README, X and banners.
-2. **Show HN: millmesh – a 350 KiB pure-Rust 3D modeling engine for AI agents**
-3. **I built a 350 KiB CAD kernel because my agent kept wanting Blender**
-4. **Zero crates, 54 tests, one binary: parametric 3D modeling for agents**
-5. **The sculta wave made agents want CAD. Here is a 350 KiB MIT kernel for them**
+2. **Show HN: millmesh – a 351 KiB pure-Rust 3D modeling engine for AI agents**
+3. **I built a 351 KiB CAD kernel because my agent kept wanting Blender**
+4. **Zero crates, 61 tests, one binary: parametric 3D modeling for agents**
+5. **The sculta wave made agents want CAD. Here is a 351 KiB MIT kernel for them**
 
 Alternates:
 
 - **From `.mm` to watertight STL in 6 ms — a tiny Rust kernel with MCP built in**
-- **Your local model can't click Blender. Give it a 350 KiB MCP server instead.**
+- **Your local model can't click Blender. Give it a 351 KiB MCP server instead.**
 
 ---
 
 ## Show HN
 
-**Title:** Show HN: millmesh – a 350 KiB pure-Rust 3D modeling engine for AI agents
+**Title:** Show HN: millmesh – a 351 KiB pure-Rust 3D modeling engine for AI agents
 
 **URL:** https://github.com/wrong-nebula/millmesh
 
 **Text (optional first comment):**
 
-Hi HN — I built millmesh, a headless parametric 3D modeling engine in pure Rust with zero third-party crates. The release binary is 358,400 bytes (350 KiB) on Windows x86_64 MSVC, and it does primitives, transforms, CSG booleans, measurements, STL/OBJ export, STL import, a small `.mm` language, a CLI, a REPL and a stdio MCP server.
+Hi HN — I built millmesh, a headless parametric 3D modeling engine in pure Rust with zero third-party crates. The release binary is 359,424 bytes (351 KiB) on Windows x86_64 MSVC, and it does primitives, transforms, CSG booleans, measurements, STL/OBJ export, STL import, a small `.mm` language, a CLI, a REPL and a stdio MCP server.
 
 I kept running into the same gap with coding agents: they can write OpenSCAD or `bpy`, but then you need a multi-hundred-MB install, a Python environment, or a GUI-class stack just to produce and check a bracket. The sculta wave this month (~37k stars, ~+9.3k/month) showed agents want code-first, pure-Rust 3D. millmesh is my attempt at the smallest honest kernel for that job, under MIT.
 
@@ -48,7 +48,7 @@ What's inside:
 
 Honest limits: BSP CSG is great for modest primitive cuts and slow/fragile for dozens of round cutters (the die uses 8-triangle faceted pips so 21 cuts finish in under a second). No fillets, STEP/B-rep, rendering, 3MF or WASM in v0.1. It is not a Blender replacement; it is a tiny MIT kernel for agents that need parts and STL.
 
-54 tests pass (`cargo test`, 48 unit + 4 CLI + 2 MCP stdio). The README has architecture, trade-offs, a real comparison with sculta/Blender, and a roadmap. I would love feedback on CSG counterexamples, weird STL files, and what agents actually need next.
+61 tests pass (`cargo test`, 49 unit + 5 CLI + 4 docs + 3 MCP stdio). The README has architecture, trade-offs, a real comparison with sculta/Blender, and a roadmap. I would love feedback on CSG counterexamples, weird STL files, and what agents actually need next.
 
 ---
 
@@ -58,7 +58,7 @@ Replace the link with the final repo URL. Each post fits within 280 characters.
 
 1. Blender is 400 MB. Your agent needs 1 MB.
 
-Today I'm releasing millmesh: a 350 KiB pure-Rust 3D modeling engine for AI agents — zero third-party crates, MIT. Primitives, CSG, STL/OBJ, a `.mm` DSL, CLI + MCP. 🧵
+Today I'm releasing millmesh: a 351 KiB pure-Rust 3D modeling engine for AI agents — zero third-party crates, MIT. Primitives, CSG, STL/OBJ, a `.mm` DSL, CLI + MCP. 🧵
 
 2. Why now: the sculta wave (~37k stars, ~+9.3k/month in Dec 2026) proved agents want headless, pure-Rust 3D — not a GUI.
 
@@ -92,7 +92,7 @@ No Python. No browser. No network.
 `millmesh eval 'volume(box(10,20,30))'` → 6000 in ~6 ms.
 `millmesh info out/bracket.stl` → metrics JSON from binary or ASCII STL in ~13 ms.
 
-7. Measured release build: 358,400 bytes (350 KiB) on Windows 11 MSVC, Rust 1.100.1.
+7. Measured release build: 359,424 bytes (351 KiB) on Windows 11 MSVC, Rust 1.100.1.
 
 Examples (median of 7 runs):
 • bracket — 105 ms, 2,372 tris, watertight
@@ -104,9 +104,9 @@ All four export watertight STL.
 
 8. What it isn't: no STEP/B-rep, fillets, rendering, 3MF or WASM yet. It's a focused mesh kernel for modest parts.
 
-Need ~20 formats + rendering? sculta is broader. Need MIT + 350 KiB + built-in MCP? Try millmesh.
+Need ~20 formats + rendering? sculta is broader. Need MIT + 351 KiB + built-in MCP? Try millmesh.
 
-9. 54 tests pass (48 unit, 4 CLI, 2 MCP stdio). clippy -D warnings and fmt are green.
+9. 61 tests pass (49 unit, 5 CLI, 4 docs, 3 MCP stdio). clippy -D warnings and fmt are green.
 
 Code + benchmarks + roadmap: https://github.com/wrong-nebula/millmesh
 
@@ -116,7 +116,7 @@ If your agent designs physical things, give it a small kernel. Feedback and CSG 
 
 ## Reddit — r/rust
 
-**Title:** millmesh: a 350 KiB std-only Rust 3D modeling kernel with a DSL, BSP CSG, STL/OBJ, CLI and MCP
+**Title:** millmesh: a 351 KiB std-only Rust 3D modeling kernel with a DSL, BSP CSG, STL/OBJ, CLI and MCP
 
 **Body:**
 
@@ -136,7 +136,7 @@ Hi r/rust — I've been building **millmesh**, a pure-Rust, zero-dependency head
 
 **Why std-only**
 
-The release binary is **358,400 bytes (350 KiB)** on Windows 11 x86_64 MSVC with Rust 1.100.1 (`opt-level = "z"`, LTO, one codegen unit, strip, panic abort). JSON parsing, base64, STL parsing and the language are all in-repo. Cargo.toml has an empty `[dependencies]` section. The target is sub-2 MB; we're at 0.34 MiB on this platform. Linux/macOS sizes are not measured yet.
+The release binary is **359,424 bytes (351 KiB)** on Windows 11 x86_64 MSVC with Rust 1.100.1 (`opt-level = "z"`, LTO, one codegen unit, strip, panic abort). JSON parsing, base64, STL parsing and the language are all in-repo. Cargo.toml has an empty `[dependencies]` section. The target is sub-2 MB; we're at 0.34 MiB on this platform. Linux/macOS sizes are not measured yet.
 
 **CSG details (the part I'd most like reviewed)**
 
@@ -157,7 +157,7 @@ Tests cover box/sphere/cylinder/cone/torus volumes vs analytic values, a box min
 - `examples/phone_stand.mm` — wedge + backrest + lip + cable hole; 756 triangles; ~25 ms.
 - `examples/vase.mm` — 64-segment revolve of a hollow profile; 2,176 triangles; ~27 ms.
 - `examples/dice.mm` — 21 faceted pip cuts; 4,824 triangles; ~712 ms.
-- 54 tests pass: 48 unit, 4 real-binary CLI, 2 real-binary MCP stdio (including Content-Length framing). `cargo clippy --all-targets -- -D warnings` and `cargo fmt -- --check` pass.
+- 61 tests pass: 49 unit, 5 real-binary CLI, 4 docs regression, 3 real-binary MCP stdio (including Content-Length framing). `cargo clippy --all-targets -- -D warnings` and `cargo fmt -- --check` pass.
 
 Repo: https://github.com/wrong-nebula/millmesh — README has the architecture, benchmark table (with the exact machine and run count), a sculta/Blender comparison, and the roadmap.
 
@@ -167,11 +167,11 @@ I'd especially value: (1) CSG/watertight counterexamples, (2) thoughts on BSP vs
 
 ## Reddit — r/3Dprinting
 
-**Title:** I gave my AI agent a 350 KB offline CAD tool instead of Blender — bracket, phone stand, vase and dice STL examples inside
+**Title:** I gave my AI agent a 351 KiB offline CAD tool instead of Blender — bracket, phone stand, vase and dice STL examples inside
 
 **Body:**
 
-I make parts by describing dimensions and letting an agent do the CAD grunt work. The usual options were heavier than I wanted (Blender + Python, or a full OpenSCAD/CadQuery setup), so I built **millmesh**: a single 350 KiB binary that reads plain-text `.mm` files and writes binary STL, ASCII STL and OBJ. Millimetres, Z up, no Python, no browser, fully offline.
+I make parts by describing dimensions and letting an agent do the CAD grunt work. The usual options were heavier than I wanted (Blender + Python, or a full OpenSCAD/CadQuery setup), so I built **millmesh**: a single 351 KiB binary that reads plain-text `.mm` files and writes binary STL, ASCII STL and OBJ. Millimetres, Z up, no Python, no browser, fully offline.
 
 **The four examples all ran and exported watertight STLs**
 
@@ -219,11 +219,11 @@ If you print one of these, I'd love to see a photo and hear what failed. Also te
 
 ## Reddit — r/LocalLLaMA
 
-**Title:** millmesh: a 350 KiB local MCP server that lets models generate, measure and export printable STL parts
+**Title:** millmesh: a 351 KiB local MCP server that lets models generate, measure and export printable STL parts
 
 **Body:**
 
-I built a small local tool for models that can use MCP. It's called **millmesh**: a single Rust binary (358,400 bytes / 350 KiB on Windows x64), zero third-party crates, no network calls, no telemetry, no Python or browser. It gives a model a real headless 3D modeling surface for simple parametric parts.
+I built a small local tool for models that can use MCP. It's called **millmesh**: a single Rust binary (359,424 bytes / 351 KiB on Windows x64), zero third-party crates, no network calls, no telemetry, no Python or browser. It gives a model a real headless 3D modeling surface for simple parametric parts.
 
 **Why a separate geometry tool?**
 
@@ -273,10 +273,10 @@ This is a v0.1 mesh kernel, not a full CAD system: primitives, extrude/revolve, 
 
 **Measured**
 
-- Release binary: 358,400 bytes (Windows 11 x64 MSVC, Rust 1.100.1).
+- Release binary: 359,424 bytes (Windows 11 x64 MSVC, Rust 1.100.1).
 - `eval "volume(box(10,20,30))"`: 6.4 ms median.
 - Four example scenes: bracket 105 ms, phone stand 25 ms, vase 27 ms, dice 712 ms; all export watertight STL.
-- 54 tests including real-binary MCP stdio sessions in newline and Content-Length framing.
+- 61 tests including real-binary MCP stdio sessions, docs regression checks and BOM handling.
 
 Repo + README + raw tool examples: https://github.com/wrong-nebula/millmesh
 

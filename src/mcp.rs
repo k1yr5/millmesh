@@ -648,35 +648,68 @@ fn tool_export_stl(args: &Json) -> Result<Json, String> {
 }
 
 fn tool_mesh_info(args: &Json) -> Result<Json, String> {
-    if let Some(source) = optional_str(args, "source", "mesh_info")? {
-        let tmp = TempDir::new("mesh_info")?;
-        let (mesh, _) = eval_mesh_source(source, tmp.path(), "mesh_info")?;
-        return Ok(Json::obj(vec![
-            ("format", Json::str("dsl")),
-            ("metrics", mesh.metrics().to_json()),
-        ]));
+    // The tool contract is "exactly one of source, stl_base64, path". Null is
+    // treated as absent; any other value (even a wrongly typed one) counts as
+    // a supplied source so mixed calls fail loudly instead of silently picking
+    // the first key.
+    let keys = ["source", "stl_base64", "path"];
+    let provided: Vec<&str> = keys
+        .iter()
+        .copied()
+        .filter(|k| matches!(args.get(k), Some(v) if !v.is_null()))
+        .collect();
+    if provided.len() != 1 {
+        let got = if provided.is_empty() {
+            "none".to_string()
+        } else {
+            provided.join(", ")
+        };
+        return Err(format!(
+            "mesh_info: provide one of 'source', 'stl_base64' or 'path'; exactly one is required (got {got})"
+        ));
     }
-    if let Some(b64) = optional_str(args, "stl_base64", "mesh_info")? {
-        let bytes =
-            base64_decode(b64).map_err(|e| format!("mesh_info: invalid stl_base64: {e}"))?;
-        let (mesh, fmt) = import_stl_with_format(&bytes).map_err(|e| format!("mesh_info: {e}"))?;
-        return Ok(Json::obj(vec![
-            ("format", Json::str(fmt.name())),
-            ("bytes", Json::Num(bytes.len() as f64)),
-            ("metrics", mesh.metrics().to_json()),
-        ]));
+    match provided[0] {
+        "source" => {
+            let Some(source) = optional_str(args, "source", "mesh_info")? else {
+                return Err("mesh_info: 'source' must be a string".into());
+            };
+            let tmp = TempDir::new("mesh_info")?;
+            let (mesh, _) = eval_mesh_source(source, tmp.path(), "mesh_info")?;
+            Ok(Json::obj(vec![
+                ("format", Json::str("dsl")),
+                ("metrics", mesh.metrics().to_json()),
+            ]))
+        }
+        "stl_base64" => {
+            let Some(b64) = optional_str(args, "stl_base64", "mesh_info")? else {
+                return Err("mesh_info: 'stl_base64' must be a string".into());
+            };
+            let bytes =
+                base64_decode(b64).map_err(|e| format!("mesh_info: invalid stl_base64: {e}"))?;
+            let (mesh, fmt) =
+                import_stl_with_format(&bytes).map_err(|e| format!("mesh_info: {e}"))?;
+            Ok(Json::obj(vec![
+                ("format", Json::str(fmt.name())),
+                ("bytes", Json::Num(bytes.len() as f64)),
+                ("metrics", mesh.metrics().to_json()),
+            ]))
+        }
+        _ => {
+            let Some(path) = optional_str(args, "path", "mesh_info")? else {
+                return Err("mesh_info: 'path' must be a string".into());
+            };
+            let data =
+                fs::read(path).map_err(|e| format!("mesh_info: cannot read '{path}': {e}"))?;
+            let (mesh, fmt) =
+                import_stl_with_format(&data).map_err(|e| format!("mesh_info: {e}"))?;
+            Ok(Json::obj(vec![
+                ("format", Json::str(fmt.name())),
+                ("path", Json::str(path)),
+                ("bytes", Json::Num(data.len() as f64)),
+                ("metrics", mesh.metrics().to_json()),
+            ]))
+        }
     }
-    if let Some(path) = optional_str(args, "path", "mesh_info")? {
-        let data = fs::read(path).map_err(|e| format!("mesh_info: cannot read '{path}': {e}"))?;
-        let (mesh, fmt) = import_stl_with_format(&data).map_err(|e| format!("mesh_info: {e}"))?;
-        return Ok(Json::obj(vec![
-            ("format", Json::str(fmt.name())),
-            ("path", Json::str(path)),
-            ("bytes", Json::Num(data.len() as f64)),
-            ("metrics", mesh.metrics().to_json()),
-        ]));
-    }
-    Err("mesh_info: provide one of 'source', 'stl_base64' or 'path'".into())
 }
 
 fn tool_csg(args: &Json) -> Result<Json, String> {
@@ -1172,13 +1205,74 @@ mod tests {
             Some(true)
         );
         let resp = call_tool("mesh_info", Json::obj(vec![])).unwrap();
+        let result = resp.get("result").unwrap();
+        assert_eq!(result.get("isError").unwrap().as_bool(), Some(true));
+        let text = result.get("content").unwrap().as_array().unwrap()[0]
+            .get("text")
+            .unwrap()
+            .as_str()
+            .unwrap();
+        assert!(text.contains("provide one of"), "text: {text}");
+
+        // Exactly one source is required: every combination of two or three
+        // sources is rejected instead of silently preferring the first key.
+        let mixed_cases = [
+            vec![
+                ("source", Json::str("box(2, 2, 2)")),
+                ("path", Json::str("ignored.stl")),
+            ],
+            vec![
+                ("source", Json::str("box(2, 2, 2)")),
+                ("stl_base64", Json::str("AAAA")),
+            ],
+            vec![
+                ("stl_base64", Json::str("AAAA")),
+                ("path", Json::str("ignored.stl")),
+            ],
+            vec![
+                ("source", Json::str("box(2, 2, 2)")),
+                ("stl_base64", Json::str("AAAA")),
+                ("path", Json::str("ignored.stl")),
+            ],
+        ];
+        for args in mixed_cases {
+            let resp = call_tool("mesh_info", Json::obj(args)).unwrap();
+            let result = resp.get("result").unwrap();
+            assert_eq!(result.get("isError").unwrap().as_bool(), Some(true));
+            assert!(result.get("structuredContent").is_none());
+            let text = result.get("content").unwrap().as_array().unwrap()[0]
+                .get("text")
+                .unwrap()
+                .as_str()
+                .unwrap();
+            assert!(
+                text.contains("exactly one is required"),
+                "unexpected text: {text}"
+            );
+            assert!(text.contains("provide one of"), "text: {text}");
+        }
+
+        // Explicit null counts as absent, so a single real source still works.
+        let resp = call_tool(
+            "mesh_info",
+            Json::obj(vec![
+                ("source", Json::str("box(2, 2, 2)")),
+                ("path", Json::Null),
+            ]),
+        )
+        .unwrap();
+        let result = resp.get("result").unwrap();
+        assert_eq!(result.get("isError").unwrap().as_bool(), Some(false));
         assert_eq!(
-            resp.get("result")
+            result
+                .get("structuredContent")
                 .unwrap()
-                .get("isError")
+                .get("metrics")
                 .unwrap()
-                .as_bool(),
-            Some(true)
+                .get("volume")
+                .unwrap()
+                .as_f64(),
+            Some(8.0)
         );
     }
 

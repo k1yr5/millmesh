@@ -225,6 +225,80 @@ fn mcp_stdio_newline_framed_session() {
 }
 
 #[test]
+fn mcp_mesh_info_requires_exactly_one_source_and_accepts_bom() {
+    let mixed = Json::obj(vec![
+        ("jsonrpc", Json::str("2.0")),
+        ("id", Json::Num(1.0)),
+        ("method", Json::str("tools/call")),
+        (
+            "params",
+            Json::obj(vec![
+                ("name", Json::str("mesh_info")),
+                (
+                    "arguments",
+                    Json::obj(vec![
+                        ("source", Json::str("box(2, 2, 2)")),
+                        ("path", Json::str("ignored-file.stl")),
+                    ]),
+                ),
+            ]),
+        ),
+    ]);
+    let bom_dsl = Json::obj(vec![
+        ("jsonrpc", Json::str("2.0")),
+        ("id", Json::Num(2.0)),
+        ("method", Json::str("tools/call")),
+        (
+            "params",
+            Json::obj(vec![
+                ("name", Json::str("model_dsl")),
+                (
+                    "arguments",
+                    Json::obj(vec![(
+                        "source",
+                        Json::str("\u{feff}m = box(2, 3, 4); print(volume(m));"),
+                    )]),
+                ),
+            ]),
+        ),
+    ]);
+    let input = format!("{mixed}\n{bom_dsl}\n").into_bytes();
+    let out = write_stdin(spawn_mcp(), input);
+    assert!(out.status.success());
+    assert!(out.stderr.is_empty());
+    let text = String::from_utf8(out.stdout).unwrap();
+    let responses: Vec<Json> = text
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| Json::parse(l).unwrap())
+        .collect();
+    assert_eq!(responses.len(), 2);
+
+    let first = responses[0].get("result").unwrap();
+    assert_eq!(first.get("isError").unwrap().as_bool(), Some(true));
+    let msg = first.get("content").unwrap().as_array().unwrap()[0]
+        .get("text")
+        .unwrap()
+        .as_str()
+        .unwrap();
+    assert!(msg.contains("provide one of"), "msg: {msg}");
+    assert!(msg.contains("exactly one is required"), "msg: {msg}");
+    assert!(msg.contains("source, path"), "msg: {msg}");
+
+    let second = responses[1].get("result").unwrap();
+    assert_eq!(second.get("isError").unwrap().as_bool(), Some(false));
+    let sc = second.get("structuredContent").unwrap();
+    assert_eq!(
+        sc.get("prints").unwrap().as_array().unwrap()[0].as_str(),
+        Some("24")
+    );
+    assert_eq!(
+        sc.get("metrics").unwrap().get("volume").unwrap().as_f64(),
+        Some(24.0)
+    );
+}
+
+#[test]
 fn mcp_stdio_content_length_framing() {
     let init = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}"#;
     let ping = r#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#;

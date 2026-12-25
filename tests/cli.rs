@@ -182,6 +182,41 @@ fn repl_persists_variables_and_exports() {
 }
 
 #[test]
+fn utf8_bom_scene_is_accepted() {
+    let root = temp_dir("bom");
+    let scene = root.join("bom.mm");
+    let mut bytes = vec![0xEF, 0xBB, 0xBF];
+    bytes.extend_from_slice(b"m = box(2, 3, 4);\nprint(volume(m));\nexport(m, \"bom.stl\");\n");
+    fs::write(&scene, bytes).unwrap();
+    let out = root.join("out");
+    let o = run(&[
+        "run",
+        scene.to_str().unwrap(),
+        "--out",
+        out.to_str().unwrap(),
+    ]);
+    assert!(
+        o.status.success(),
+        "BOM scene failed: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&o.stdout);
+    assert!(stdout.lines().any(|l| l == "24"), "stdout: {stdout}");
+    assert!(stdout.contains("bom.stl"), "stdout: {stdout}");
+    assert!(out.join("bom.stl").exists());
+
+    // Same handling for an expression passed directly to eval.
+    let o = run(&["eval", "\u{feff}volume(box(1, 2, 3))"]);
+    assert!(
+        o.status.success(),
+        "BOM eval failed: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "6");
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
 fn help_version_and_cli_errors() {
     let o = run(&["--version"]);
     assert!(o.status.success());
