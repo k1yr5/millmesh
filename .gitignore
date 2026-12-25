@@ -1,0 +1,10 @@
+/target
+**/*.rs.bk
+/out
+/tmp
+*.pdb
+*.stl
+*.obj
+!examples/**/*.stl
+!examples/**/*.obj
+.DS_Store

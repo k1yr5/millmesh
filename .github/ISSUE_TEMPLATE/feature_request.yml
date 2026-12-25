@@ -1,0 +1,86 @@
+name: Feature request
+description: Suggest a new capability, primitive, DSL feature, CLI or MCP improvement, or documentation change.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping shape millmesh. Tell us what you are trying to build and where the current release gets in your way. Concrete modelling tasks with real dimensions make a proposal much easier to evaluate.
+
+        Please keep the project's constraints in mind: pure Rust, standard library only (no third-party crates), headless, and small enough for an agent to drive through a CLI or MCP server.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight checklist
+      options:
+        - label: I searched existing issues and did not find this request already.
+          required: true
+        - label: This request is about millmesh itself, not a downstream slicer, printer, or firmware problem.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the modelling task or workflow that is hard or impossible today. Real dimensions and a short scene description help.
+      placeholder: "I want to model a 24-tooth spur gear with module 2 and a keyed bore, but ..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should millmesh do? Sketch the behaviour, inputs, outputs, and how an agent or user would call it.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example use case
+      description: Show the command, scene, prompt, or MCP request you imagine, plus the expected result (dimensions, volume, watertight flag, exported files).
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing workarounds, other tools, or simpler designs you have tried.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of millmesh would this touch?
+      options:
+        - Primitives and transforms
+        - CSG booleans
+        - Measurements and validation
+        - STL or OBJ import/export
+        - .mm DSL
+        - CLI
+        - MCP server
+        - Rust library API
+        - Documentation, examples, or extras
+        - Other / not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Would you be willing to contribute this?
+      options:
+        - "Yes, I can open a pull request with tests."
+        - "Yes, with guidance on where the change belongs."
+        - "No, I am only suggesting the idea."
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links to similar features in other kernels, sketches, screenshots, or notes about backward compatibility.
+    validations:
+      required: false

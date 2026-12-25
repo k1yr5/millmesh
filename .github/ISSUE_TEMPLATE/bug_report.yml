@@ -1,0 +1,93 @@
+name: Bug report
+description: Report something in millmesh that crashes, errors unexpectedly, or produces a wrong result.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make millmesh better. A small, reproducible case (one scene, command, or request) is worth more than a long description.
+
+        **Do not report security problems here.** Please follow [SECURITY.md](../../SECURITY.md) and report them privately instead.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight checklist
+      description: Quick checks before filing.
+      options:
+        - label: I am running the latest release or the current `main` branch.
+          required: true
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: I can reproduce this with the minimal input shown below.
+          required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the actual behaviour, including the exact error message or the wrong number you saw.
+      placeholder: "The union of the box and the cylinder returned an error, or the reported volume was ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+      description: Describe the result you expected. If you can, give the analytic value or hand calculation you checked against.
+      placeholder: "A 20 x 20 x 20 mm cube minus a 10 mm hole should have a volume of about ..."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Paste the smallest scene, DSL snippet, CLI invocation, MCP request, or Rust code that triggers the problem. Include the complete command you ran.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Full output, metrics, or logs
+      description: Paste stdout, stderr, the metrics output, or measurements of the exported file. If an exported mesh matters, describe how to regenerate it.
+      render: text
+    validations:
+      required: false
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Which interface were you using?
+      multiple: true
+      options:
+        - CLI
+        - MCP server
+        - .mm DSL
+        - Rust library
+        - Build or install (cargo)
+        - Other (explain under "What happened?")
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: millmesh version or commit
+      description: The release version you installed, or the commit SHA you built from.
+      placeholder: "e.g. 0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Rust toolchain
+      description: OS, architecture, and the `rustc --version` output if you built from source.
+      placeholder: "e.g. Windows 11 x86_64, rustc 1.78.0"
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Slicer screenshots, related issues, workarounds you tried, or a guess at the cause.
+    validations:
+      required: false

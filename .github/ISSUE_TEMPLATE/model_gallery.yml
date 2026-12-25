@@ -1,0 +1,116 @@
+name: Model gallery submission
+description: Share a part you designed with millmesh, how you built it, and what the kernel measured.
+title: "[Gallery]: "
+labels:
+  - gallery
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing what you built! Gallery submissions help other users and agents learn what millmesh can do, and they give maintainers real workloads to test against.
+
+        Please share only files you created or have permission to publish, and remove anything personal or confidential before posting.
+  - type: input
+    id: model-name
+    attributes:
+      label: Model name
+      description: A short, recognisable name for the part.
+      placeholder: "e.g. Raspberry Pi 5 vented enclosure"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What is it, and what does it do?
+      description: One or two paragraphs on the part, who or what it is for, and any constraints it had to meet.
+    validations:
+      required: true
+  - type: input
+    id: dimensions
+    attributes:
+      label: Overall size (mm)
+      description: Bounding-box dimensions in X, Y, Z order.
+      placeholder: "e.g. 91 x 62 x 30 mm"
+    validations:
+      required: true
+  - type: textarea
+    id: how-built
+    attributes:
+      label: How did you build it?
+      description: List the primitives, transforms, and CSG operations you combined, and anything you had to work around. Mention which values you exposed as parameters.
+      placeholder: "Box shell minus a cavity, plus four M2.5 bosses, minus port cutouts and a vent-slot array ..."
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: millmesh measurements
+      description: Paste the metrics output (volume, surface area, triangles, vertices, watertight flag, bounding box).
+      render: json
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Primary interface used
+      options:
+        - .mm DSL
+        - CLI
+        - MCP server
+        - Rust library
+        - A mix of several
+    validations:
+      required: true
+  - type: dropdown
+    id: process
+    attributes:
+      label: How was it made?
+      multiple: true
+      options:
+        - FDM 3D printing
+        - Resin (SLA / MSLA) printing
+        - Powder-bed printing (SLS / MJF)
+        - CNC machining or another subtractive process
+        - Rendered or previewed only (not fabricated)
+        - Other
+    validations:
+      required: false
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Prompt or script
+      description: If the model started from a natural-language prompt or an agent session, paste the prompt. If you wrote DSL or CLI commands, paste the relevant snippet.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: files
+    attributes:
+      label: Files, photos, or links
+      description: Link to the .mm scene, exported STL/OBJ, photos of the print, or a repository. For large files, link to a release, gist, or hosting page instead of pasting them into the issue.
+    validations:
+      required: false
+  - type: input
+    id: fit-notes
+    attributes:
+      label: Real-world fit notes
+      description: If you printed or machined it, which clearances or tolerances did you need? Optional, but very useful.
+      placeholder: "e.g. 0.25 mm clearance per side for the lid lip; M3 heat-set inserts in 4.0 mm holes"
+    validations:
+      required: false
+  - type: textarea
+    id: lessons
+    attributes:
+      label: Lessons learned
+      description: What would you tell the next person modelling something similar? Any kernel limits, workarounds, or surprising results?
+    validations:
+      required: false
+  - type: checkboxes
+    id: permissions
+    attributes:
+      label: Sharing and credit
+      options:
+        - label: This is my own work, or I have permission to share it, and it contains no personal or confidential information.
+          required: true
+        - label: I am happy for millmesh to feature this model (with credit) in the README, docs, or release notes.
+          required: false

@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="mm-banner-title mm-banner-desc">
+  <title id="mm-banner-title">millmesh — A 1 MB CAD kernel for your agent.</title>
+  <desc id="mm-banner-desc">Dark banner with an amber-accented wireframe isometric cube, the millmesh wordmark and the tagline: A 1 MB CAD kernel for your agent.</desc>
+
+  <defs>
+    <linearGradient id="mm-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B0E14"/>
+      <stop offset="0.55" stop-color="#0D1119"/>
+      <stop offset="1" stop-color="#090C11"/>
+    </linearGradient>
+    <radialGradient id="mm-glow-amber" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FFB020" stop-opacity="0.22"/>
+      <stop offset="0.55" stop-color="#FFB020" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#FFB020" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mm-glow-cool" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#5B8DEF" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#5B8DEF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mm-amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC24A"/>
+      <stop offset="1" stop-color="#F59A0A"/>
+    </linearGradient>
+    <linearGradient id="mm-rule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFB020" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FFB020" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="mm-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#8FA3C4" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+    <pattern id="mm-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="0.9" fill="#9FB2D0" fill-opacity="0.16"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="320" fill="url(#mm-bg)"/>
+  <rect width="1280" height="320" fill="url(#mm-grid)" mask="none" opacity="0.9"/>
+  <rect x="0" y="0" width="760" height="320" fill="url(#mm-dots)" opacity="0.55"/>
+  <ellipse cx="1040" cy="150" rx="300" ry="230" fill="url(#mm-glow-amber)"/>
+  <ellipse cx="760" cy="300" rx="360" ry="180" fill="url(#mm-glow-cool)"/>
+
+  <!-- Frame accents -->
+  <rect x="0.5" y="0.5" width="1279" height="319" fill="none" stroke="#1D2634" stroke-width="1"/>
+  <rect x="0" y="0" width="1280" height="3" fill="url(#mm-rule)"/>
+  <path d="M 0 319.5 H 1280" stroke="#1D2634" stroke-width="1"/>
+
+  <!-- Left: copy -->
+  <g font-family="Inter, 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+    <!-- Kicker -->
+    <g transform="translate(72, 58)">
+      <rect x="0" y="-20" width="252" height="28" rx="14" fill="#121926" stroke="#243247" stroke-width="1"/>
+      <circle cx="15" cy="-6" r="3.5" fill="#FFB020"/>
+      <text x="27" y="-1" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="12.5" letter-spacing="0.6" fill="#C7D2E4">pure Rust · std-only · v0.1.0</text>
+    </g>
+
+    <!-- Wordmark -->
+    <text x="68" y="158" font-size="96" font-weight="800" letter-spacing="-3.5" fill="#F4F7FC">mill<tspan fill="#FFB020">mesh</tspan></text>
+
+    <!-- Tagline -->
+    <text x="72" y="206" font-size="29" font-weight="500" letter-spacing="-0.4" fill="#DDE5F1">A 1 MB CAD kernel for your agent.</text>
+
+    <!-- Sub-line -->
+    <text x="72" y="252" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="14.5" fill="#8A9AB3">primitives · transforms · CSG · STL/OBJ · .mm DSL · measurements · CLI + MCP</text>
+
+    <!-- Accent ticks -->
+    <g transform="translate(72, 278)" fill="none" stroke="#FFB020" stroke-width="2" stroke-linecap="round">
+      <path d="M 0 0 H 34"/>
+      <path d="M 42 0 H 50" stroke-opacity="0.55"/>
+      <path d="M 58 0 H 62" stroke-opacity="0.3"/>
+    </g>
+  </g>
+
+  <!-- Right: isometric wireframe cube motif -->
+  <g transform="translate(1040, 152)">
+    <!-- construction rings -->
+    <circle cx="0" cy="0" r="134" fill="none" stroke="#8FA3C4" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="2 7"/>
+    <circle cx="0" cy="0" r="112" fill="none" stroke="#FFB020" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="1 9"/>
+    <path d="M -150 0 H -136 M 136 0 H 150 M 0 -140 V -124 M 0 124 V 140" stroke="#FFB020" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- subtle face fills on outer cube -->
+    <polygon points="0,-100 86.6,-50 0,0 -86.6,-50" fill="#E8EEF8" fill-opacity="0.035"/>
+    <polygon points="86.6,-50 86.6,50 0,100 0,0" fill="#E8EEF8" fill-opacity="0.015"/>
+    <polygon points="-86.6,-50 0,0 0,100 -86.6,50" fill="#E8EEF8" fill-opacity="0.025"/>
+
+    <!-- outer wireframe edges -->
+    <g fill="none" stroke="#E6ECF6" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-opacity="0.92">
+      <path d="M 0 -100 L 86.6 -50 L 86.6 50 L 0 100 L -86.6 50 L -86.6 -50 Z"/>
+      <path d="M 0 0 L -86.6 -50 M 0 0 L 86.6 -50 M 0 0 L 0 100" stroke-width="1.6" stroke-opacity="0.6"/>
+    </g>
+
+    <!-- inner machined core (amber) -->
+    <g>
+      <polygon points="0,-46 39.84,-23 0,0 -39.84,-23" fill="#FFB020" fill-opacity="0.24"/>
+      <polygon points="39.84,-23 39.84,23 0,46 0,0" fill="#FFB020" fill-opacity="0.12"/>
+      <polygon points="-39.84,-23 0,0 0,46 -39.84,23" fill="#FFB020" fill-opacity="0.17"/>
+      <g fill="none" stroke="url(#mm-amber)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M 0 -46 L 39.84 -23 L 39.84 23 L 0 46 L -39.84 23 L -39.84 -23 Z"/>
+        <path d="M 0 0 L -39.84 -23 M 0 0 L 39.84 -23 M 0 0 L 0 46" stroke-width="1.8" stroke-opacity="0.85"/>
+      </g>
+      <!-- inner vertex nodes -->
+      <g fill="#0D1119" stroke="#FFB020" stroke-width="2">
+        <circle cx="0" cy="-46" r="3.2"/>
+        <circle cx="39.84" cy="-23" r="3.2"/>
+        <circle cx="39.84" cy="23" r="3.2"/>
+        <circle cx="0" cy="46" r="3.2"/>
+        <circle cx="-39.84" cy="23" r="3.2"/>
+        <circle cx="-39.84" cy="-23" r="3.2"/>
+      </g>
+    </g>
+
+    <!-- outer vertex nodes -->
+    <g fill="#0B0E14" stroke="#E6ECF6" stroke-width="2">
+      <circle cx="0" cy="-100" r="3.4"/>
+      <circle cx="86.6" cy="-50" r="3.4"/>
+      <circle cx="86.6" cy="50" r="3.4"/>
+      <circle cx="0" cy="100" r="3.4"/>
+      <circle cx="-86.6" cy="50" r="3.4"/>
+      <circle cx="-86.6" cy="-50" r="3.4"/>
+    </g>
+    <circle cx="0" cy="0" r="5" fill="#FFB020"/>
+    <circle cx="0" cy="0" r="10" fill="none" stroke="#FFB020" stroke-opacity="0.45" stroke-width="1.2"/>
+
+    <!-- callout lines -->
+    <g stroke="#FFB020" stroke-opacity="0.6" stroke-width="1.2" fill="none">
+      <path d="M 39.84 -30 L 74 -72 H 122"/>
+      <path d="M -39.84 30 L -72 74 H -104"/>
+    </g>
+    <g font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11.5" fill="#FFC857">
+      <text x="80" y="-76">watertight: true</text>
+      <text x="-166" y="78">csg: a − b</text>
+    </g>
+  </g>
+
+  <!-- Bottom-right mono strip -->
+  <g font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11.5" fill="#6F809A" text-anchor="end">
+    <text x="1240" y="300">headless · deterministic · mm units</text>
+  </g>
+</svg>

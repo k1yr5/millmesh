@@ -1,0 +1,28 @@
+[package]
+name = "millmesh"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+description = "A sub-2 MB pure-Rust 3D modeling engine for AI agents: headless parametric modeling, CSG, STL/OBJ, DSL, CLI and MCP."
+license = "MIT"
+readme = "README.md"
+keywords = ["3d", "cad", "mcp", "csg", "rust"]
+categories = ["command-line-utilities", "graphics"]
+
+[lib]
+name = "millmesh"
+path = "src/lib.rs"
+
+[[bin]]
+name = "millmesh"
+path = "src/main.rs"
+
+[dependencies]
+# Intentionally empty: millmesh is std-only. No serde, no clap, no nalgebra.
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
