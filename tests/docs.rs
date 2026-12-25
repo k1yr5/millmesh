@@ -476,14 +476,22 @@ fn readme_runnable_blocks_and_typo_guard() {
         "README.md should keep runnable mm examples"
     );
     let runs = run_parallel("readme", &blocks);
+    let has_volume = |stdout: &str, expected: f64| -> bool {
+        stdout.lines().any(|line| {
+            line.trim()
+                .parse::<f64>()
+                .map(|v| (v - expected).abs() < 1e-6)
+                .unwrap_or(false)
+        })
+    };
     assert!(
         runs.iter().any(|r| {
-            r.stdout.contains("5265.239146911092") && r.dir.join("out/bracket.stl").is_file()
+            has_volume(&r.stdout, 5265.239146911092) && r.dir.join("out/bracket.stl").is_file()
         }),
         "the README bracket scene should print its measured volume and export bracket.stl"
     );
     assert!(
-        runs.iter().any(|r| r.stdout.contains("4576.380345031424")),
+        runs.iter().any(|r| has_volume(&r.stdout, 4576.380345031424)),
         "the README minimal bracket scene should print its measured volume"
     );
     assert!(
