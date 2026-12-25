@@ -257,7 +257,7 @@ Compensation happens in the slicer, not in the STL. A model exported at nominal 
 
 ## 8. Calibration workflow
 
-1. **Print a tolerance coupon** on the exact printer, filament spool, and slicer profile you will use for the part. A coupon takes a few minutes; a reprint of an enclosure takes hours. If you need one, prompt 38 in [prompt-pack.md](prompt-pack.md) describes a coupon with holes, pins, slots, and a snap clip.
+1. **Print a tolerance coupon** on the exact printer, filament spool, and slicer profile you will use for the part. A coupon takes a few minutes; a reprint of an enclosure takes hours. If you need one, prompt 38 in [prompt-pack.md](prompt-pack.md) describes a coupon with stepped holes, pins, bearing and insert test bores, and a snap-test cantilever.
 2. **Measure with calipers.** For holes, measure across several angles and record the smallest and largest diameter (ovality matters). Use pin gauges or the shank of a drill bit if you have them. Measure outside dimensions too, so you can separate hole undersize from overall shrinkage.
 3. **Write down the result** against the modeled value. Example log:
 
@@ -294,7 +294,7 @@ Additional rules that keep small parts printable:
 
 - **Rule of two perimeters.** A wall thinner than two nozzle widths may print as a single wobbly line or not at all. For a 0.4 mm nozzle, 0.8 mm is the floor and 1.2 mm is where walls start to feel solid.
 - **Coplanar and tangent faces bite CSG.** In millmesh, cuts that land exactly on an existing face or are tangent to a curved wall can produce slivers or a `watertight: false` result. When you do not need a zero-clearance cut, extend cutters 0.5–1 mm past the surface they cut through rather than stopping flush, and offset tangent features by a visible amount. Check the watertight flag after every build.
-- **Curved surfaces are faceted.** A cylinder with 32 segments is about 0.5% short of a true circle in area, and a tight tessellation can turn a "nominal 4.0 mm" hole into a few hundredths smaller. When a fit is critical, model the hole to the measured target and check the printed coupon rather than blaming the kernel.
+- **Curved surfaces are faceted.** A cylinder with 32 segments is about 0.6% short of a true circle in area, and a tight tessellation can turn a "nominal 4.0 mm" hole into a few hundredths smaller. When a fit is critical, model the hole to the measured target and check the printed coupon rather than blaming the kernel.
 - **First-layer squish closes small holes.** If a hole starts right at the bed, the first-layer squish narrows it. Add a 0.3–0.5 mm chamfer at the bottom of bed-touching holes, or start the hole 0.2 mm above the bed with a small sacrificial cap.
 - **Sharp inside corners concentrate stress.** Heat-set bosses, snap roots, and bracket corners benefit from ribs, gussets, or local thickening, since millmesh does not provide a fillet operation in 0.1.0.
 

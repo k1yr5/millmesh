@@ -58,5 +58,6 @@ Improvements are welcome — see the issue forms under `.github/ISSUE_TEMPLATE/`
 - [../docs/FAQ.md](../docs/FAQ.md) — precision, CSG robustness, units, and printing workflow questions answered in depth.
 - [../examples/](../examples/) — runnable example scenes to copy and adapt.
 - [../CHANGELOG.md](../CHANGELOG.md) — what shipped in each release.
+- [../CONTRIBUTING.md](../CONTRIBUTING.md) — ground rules, development setup, and the contribution workflow.
 - [../SECURITY.md](../SECURITY.md) — how to report vulnerabilities and how to handle untrusted model files.
 - [../CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) — community expectations.
