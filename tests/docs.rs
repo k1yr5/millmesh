@@ -6,7 +6,7 @@
 
 use millmesh::Json;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
@@ -535,5 +535,203 @@ fn docs_have_no_nul_bytes_or_stale_markers() {
     assert!(
         demo.contains("prints nothing at startup") && demo.contains("--out out"),
         "DEMO_SCRIPT.md should describe silent MCP startup and real --out usage"
+    );
+}
+
+/// GitHub-style heading anchor: lowercase, punctuation dropped, spaces become hyphens.
+fn heading_anchor(title: &str) -> String {
+    let mut anchor = String::new();
+    for ch in title.trim().to_lowercase().chars() {
+        if ch.is_alphanumeric() || ch == '-' || ch == '_' {
+            anchor.push(ch);
+        } else if ch == ' ' {
+            anchor.push('-');
+        }
+    }
+    anchor
+}
+
+/// Heading text with inline markup removed: links keep their label, code ticks
+/// and emphasis markers are dropped.
+fn heading_text(raw: &str) -> String {
+    let mut text = String::new();
+    let mut chars = raw.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '[' => {
+                let mut label = String::new();
+                let mut closed = false;
+                for next in chars.by_ref() {
+                    if next == ']' {
+                        closed = true;
+                        break;
+                    }
+                    label.push(next);
+                }
+                if closed && chars.peek() == Some(&'(') {
+                    for next in chars.by_ref() {
+                        if next == ')' {
+                            break;
+                        }
+                    }
+                    text.push_str(&label);
+                } else {
+                    text.push('[');
+                    text.push_str(&label);
+                }
+            }
+            '`' | '*' | '~' => {}
+            other => text.push(other),
+        }
+    }
+    text.trim().to_string()
+}
+
+/// Heading anchors a markdown file exposes, with `-1`, `-2`, ... for duplicates.
+fn heading_anchors(markdown: &str) -> Vec<String> {
+    let mut anchors = Vec::new();
+    let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut fenced = false;
+    for line in markdown.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") {
+            fenced = !fenced;
+            continue;
+        }
+        if fenced {
+            continue;
+        }
+        let level = trimmed.chars().take_while(|c| *c == '#').count();
+        if !(1..=6).contains(&level) {
+            continue;
+        }
+        let rest = &trimmed[level..];
+        if !rest.starts_with(' ') {
+            continue;
+        }
+        let title = rest.trim().trim_end_matches('#').trim();
+        let base = heading_anchor(&heading_text(title));
+        if base.is_empty() {
+            continue;
+        }
+        let count = seen.entry(base.clone()).or_insert(0);
+        if *count == 0 {
+            anchors.push(base);
+        } else {
+            anchors.push(format!("{base}-{count}"));
+        }
+        *count += 1;
+    }
+    anchors
+}
+
+/// Link targets on one line, ignoring inline code spans and external URLs.
+fn inline_link_targets(line: &str) -> Vec<String> {
+    let mut without_code = String::with_capacity(line.len());
+    let mut in_code = false;
+    for ch in line.chars() {
+        if ch == '`' {
+            in_code = !in_code;
+            continue;
+        }
+        if !in_code {
+            without_code.push(ch);
+        }
+    }
+    let mut targets = Vec::new();
+    let mut search = 0;
+    while let Some(found) = without_code[search..].find("](") {
+        let start = search + found + 2;
+        let Some(len) = without_code[start..].find(')') else {
+            break;
+        };
+        let target = without_code[start..start + len].trim();
+        if !target.is_empty()
+            && !target.starts_with("http://")
+            && !target.starts_with("https://")
+            && !target.starts_with("mailto:")
+        {
+            targets.push(target.to_string());
+        }
+        search = start + len + 1;
+    }
+    targets
+}
+
+#[test]
+fn internal_markdown_anchors_resolve() {
+    let mut files: Vec<PathBuf> = Vec::new();
+    for entry in fs::read_dir(".").unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) == Some("md") {
+            files.push(path);
+        }
+    }
+    for entry in fs::read_dir("docs").unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) == Some("md") {
+            files.push(path);
+        }
+    }
+    files.sort();
+    assert!(files.len() > 2, "expected to find markdown docs to check");
+
+    let mut cache: std::collections::HashMap<String, Vec<String>> =
+        std::collections::HashMap::new();
+    let mut broken = Vec::new();
+    for file in &files {
+        let markdown = fs::read_to_string(file)
+            .unwrap_or_else(|e| panic!("cannot read {}: {e}", file.display()));
+        let mut fenced = false;
+        for (index, line) in markdown.lines().enumerate() {
+            let trimmed = line.trim_start();
+            if trimmed.starts_with("```") {
+                fenced = !fenced;
+                continue;
+            }
+            if fenced {
+                continue;
+            }
+            for target in inline_link_targets(line) {
+                let Some((path, anchor)) = target.split_once('#') else {
+                    continue;
+                };
+                if anchor.is_empty() {
+                    continue;
+                }
+                let target_file = if path.is_empty() {
+                    file.clone()
+                } else {
+                    file.parent().unwrap_or_else(|| Path::new("")).join(path)
+                };
+                if target_file.extension().and_then(|e| e.to_str()) != Some("md") {
+                    continue;
+                }
+                let key = target_file.to_string_lossy().replace('\\', "/");
+                if !target_file.exists() {
+                    broken.push(format!(
+                        "{}:{}: {target} (missing file)",
+                        file.display(),
+                        index + 1
+                    ));
+                    continue;
+                }
+                let anchors = cache.entry(key).or_insert_with(|| {
+                    heading_anchors(&fs::read_to_string(&target_file).unwrap_or_default())
+                });
+                if !anchors.iter().any(|known| known == anchor) {
+                    broken.push(format!(
+                        "{}:{}: {target} (no such heading)",
+                        file.display(),
+                        index + 1
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        broken.is_empty(),
+        "internal doc links point at anchors that do not exist:\n{}",
+        broken.join("\n")
     );
 }

@@ -136,7 +136,7 @@ Where it bites, stated honestly in `src/csg.rs`:
 
 If you need maximum robustness on hard booleans, manifold3d, sculta, OCCT
 (CadQuery), or Blender's exact solver are stronger. If a millmesh boolean fails,
-see [question 11](#11-my-boolean-result-has-artifacts-or-watertightfalse-what-now).
+see [question 11](#11-my-boolean-result-has-artifacts-or-watertight-false-what-now).
 
 ---
 
@@ -313,7 +313,7 @@ Design rules of thumb that save failed prints:
   on a 0.4 mm nozzle) for functional parts.
 - **Avoid kisses.** Overlap boolean operands cleanly; do not make faces exactly
   flush or cylinders exactly tangent (see
-  [question 11](#11-my-boolean-result-has-artifacts-or-watertightfalse-what-now)).
+  [question 11](#11-my-boolean-result-has-artifacts-or-watertight-false-what-now)).
 - **One solid per STL.** Binary STL is one triangle soup; multi-body prints
   belong in a slicer that supports them or in separate files.
 
