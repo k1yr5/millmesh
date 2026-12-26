@@ -7,7 +7,7 @@ Everything below is ready to post or adapt. All numbers come from the measured r
 1. **Blender is 400 MB. Your agent needs 1 MB.** — primary tagline for README, X and banners.
 2. **Show HN: millmesh – a 351 KiB pure-Rust 3D modeling engine for AI agents**
 3. **I built a 351 KiB CAD kernel because my agent kept wanting Blender**
-4. **Zero crates, 61 tests, one binary: parametric 3D modeling for agents**
+4. **Zero crates, 62 tests, one binary: parametric 3D modeling for agents**
 5. **The sculta wave made agents want CAD. Here is a 351 KiB MIT kernel for them**
 
 Alternates:
@@ -48,7 +48,7 @@ What's inside:
 
 Honest limits: BSP CSG is great for modest primitive cuts and slow/fragile for dozens of round cutters (the die uses 8-triangle faceted pips so 21 cuts finish in under a second). No fillets, STEP/B-rep, rendering, 3MF or WASM in v0.1. It is not a Blender replacement; it is a tiny MIT kernel for agents that need parts and STL.
 
-61 tests pass (`cargo test`, 49 unit + 5 CLI + 4 docs + 3 MCP stdio). The README has architecture, trade-offs, a real comparison with sculta/Blender, and a roadmap. I would love feedback on CSG counterexamples, weird STL files, and what agents actually need next.
+62 tests pass (`cargo test`, 49 unit + 5 CLI + 5 docs + 3 MCP stdio). The README has architecture, trade-offs, a real comparison with sculta/Blender, and a roadmap. I would love feedback on CSG counterexamples, weird STL files, and what agents actually need next.
 
 ---
 
@@ -106,7 +106,7 @@ All four export watertight STL.
 
 Need ~20 formats + rendering? sculta is broader. Need MIT + 351 KiB + built-in MCP? Try millmesh.
 
-9. 61 tests pass (49 unit, 5 CLI, 4 docs, 3 MCP stdio). clippy -D warnings and fmt are green.
+9. 62 tests pass (49 unit, 5 CLI, 5 docs, 3 MCP stdio). clippy -D warnings and fmt are green.
 
 Code + benchmarks + roadmap: https://github.com/k1yr5/millmesh
 
@@ -157,7 +157,7 @@ Tests cover box/sphere/cylinder/cone/torus volumes vs analytic values, a box min
 - `examples/phone_stand.mm` — wedge + backrest + lip + cable hole; 756 triangles; ~25 ms.
 - `examples/vase.mm` — 64-segment revolve of a hollow profile; 2,176 triangles; ~27 ms.
 - `examples/dice.mm` — 21 faceted pip cuts; 4,824 triangles; ~712 ms.
-- 61 tests pass: 49 unit, 5 real-binary CLI, 4 docs regression, 3 real-binary MCP stdio (including Content-Length framing). `cargo clippy --all-targets -- -D warnings` and `cargo fmt -- --check` pass.
+- 62 tests pass: 49 unit, 5 real-binary CLI, 5 docs regression, 3 real-binary MCP stdio (including Content-Length framing). `cargo clippy --all-targets -- -D warnings` and `cargo fmt -- --check` pass.
 
 Repo: https://github.com/k1yr5/millmesh — README has the architecture, benchmark table (with the exact machine and run count), a sculta/Blender comparison, and the roadmap.
 
@@ -276,7 +276,7 @@ This is a v0.1 mesh kernel, not a full CAD system: primitives, extrude/revolve, 
 - Release binary: 359,424 bytes (Windows 11 x64 MSVC, Rust 1.100.1).
 - `eval "volume(box(10,20,30))"`: 6.4 ms median.
 - Four example scenes: bracket 105 ms, phone stand 25 ms, vase 27 ms, dice 712 ms; all export watertight STL.
-- 61 tests including real-binary MCP stdio sessions, docs regression checks and BOM handling.
+- 62 tests including real-binary MCP stdio sessions, docs regression checks and BOM handling.
 
 Repo + README + raw tool examples: https://github.com/k1yr5/millmesh
 
