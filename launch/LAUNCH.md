@@ -1,6 +1,6 @@
 # millmesh launch kit
 
-Everything below is ready to post or adapt. Replace `https://github.com/wrong-nebula/millmesh` with the final repository URL if it lives elsewhere. All numbers come from the measured release build on Windows 11 x86_64 MSVC with Rust 1.100.1 (see the README Benchmarks table). Be transparent that millmesh is v0.1.0, mesh-only, and uses BSP-tree CSG. Never ask for upvotes or coordinate voting.
+Everything below is ready to post or adapt. All numbers come from the measured release build on Windows 11 x86_64 MSVC with Rust 1.100.1 (see the README Benchmarks table). Be transparent that millmesh is v0.1.0, mesh-only, and uses BSP-tree CSG. Never ask for upvotes or coordinate voting.
 
 ## 5 title hooks
 
@@ -21,7 +21,7 @@ Alternates:
 
 **Title:** Show HN: millmesh – a 351 KiB pure-Rust 3D modeling engine for AI agents
 
-**URL:** https://github.com/wrong-nebula/millmesh
+**URL:** https://github.com/k1yr5/millmesh
 
 **Text (optional first comment):**
 
@@ -108,7 +108,7 @@ Need ~20 formats + rendering? sculta is broader. Need MIT + 351 KiB + built-in M
 
 9. 61 tests pass (49 unit, 5 CLI, 4 docs, 3 MCP stdio). clippy -D warnings and fmt are green.
 
-Code + benchmarks + roadmap: https://github.com/wrong-nebula/millmesh
+Code + benchmarks + roadmap: https://github.com/k1yr5/millmesh
 
 If your agent designs physical things, give it a small kernel. Feedback and CSG counterexamples welcome ⭐
 
@@ -159,7 +159,7 @@ Tests cover box/sphere/cylinder/cone/torus volumes vs analytic values, a box min
 - `examples/dice.mm` — 21 faceted pip cuts; 4,824 triangles; ~712 ms.
 - 61 tests pass: 49 unit, 5 real-binary CLI, 4 docs regression, 3 real-binary MCP stdio (including Content-Length framing). `cargo clippy --all-targets -- -D warnings` and `cargo fmt -- --check` pass.
 
-Repo: https://github.com/wrong-nebula/millmesh — README has the architecture, benchmark table (with the exact machine and run count), a sculta/Blender comparison, and the roadmap.
+Repo: https://github.com/k1yr5/millmesh — README has the architecture, benchmark table (with the exact machine and run count), a sculta/Blender comparison, and the roadmap.
 
 I'd especially value: (1) CSG/watertight counterexamples, (2) thoughts on BSP vs a small exact-predicate or manifold approach while staying std-only, (3) API/DSL naming feedback before 0.2. Thanks!
 
@@ -205,7 +205,7 @@ print(volume(bracket));
 
 **Try it**
 
-Repo + README with all four `.mm` sources: https://github.com/wrong-nebula/millmesh
+Repo + README with all four `.mm` sources: https://github.com/k1yr5/millmesh
 
 ```bash
 cargo build --release
@@ -278,7 +278,7 @@ This is a v0.1 mesh kernel, not a full CAD system: primitives, extrude/revolve, 
 - Four example scenes: bracket 105 ms, phone stand 25 ms, vase 27 ms, dice 712 ms; all export watertight STL.
 - 61 tests including real-binary MCP stdio sessions, docs regression checks and BOM handling.
 
-Repo + README + raw tool examples: https://github.com/wrong-nebula/millmesh
+Repo + README + raw tool examples: https://github.com/k1yr5/millmesh
 
 If you try it with a local model or MCP host, I'd like to hear: which model/host, whether the tool schemas were clear enough for it to call correctly, and what tool or DSL feature it kept wanting. (Disclosure: I'm the author.)
 
@@ -286,7 +286,7 @@ If you try it with a local model or MCP host, I'd like to hear: which model/host
 
 ## Posting checklist
 
-- [ ] Replace the repo URL everywhere if it differs from `https://github.com/wrong-nebula/millmesh`.
+- [ ] Confirm every post links to `https://github.com/k1yr5/millmesh`.
 - [ ] Re-run `cargo test`, `cargo build --release`, and record the binary size on the machine you quote; update numbers if they changed.
 - [ ] Check `examples/` one more time with the release binary (`run` all four, `info` each STL).
 - [ ] Post Show HN first (weekday morning US time tends to work); add the technical first comment immediately.

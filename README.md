@@ -423,8 +423,8 @@ This README, the source code and the tests are canonical. The deep-dive guides i
 
 ## Related
 
-- **[binlens-mcp](https://github.com/wrong-nebula/binlens-mcp)** — MCP tooling from the same crew for inspecting binaries and build artifacts; pair it with millmesh when your agent goes from model file to shipped STL.
-- **[reelforge](https://github.com/wrong-nebula/reelforge)** — code-first media generation from the same crew; use it alongside millmesh when a design needs a demo reel or launch clip.
+- **[binlens-mcp](https://github.com/k1yr5/binlens-mcp)** — MCP tooling from the same crew for inspecting binaries and build artifacts; pair it with millmesh when your agent goes from model file to shipped STL.
+- **[reelforge](https://github.com/k1yr5/reelforge)** — code-first media generation from the same crew; use it alongside millmesh when a design needs a demo reel or launch clip.
 
 ---
 
