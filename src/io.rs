@@ -271,6 +271,8 @@ fn parse_ascii_stl(text: &str) -> Result<Mesh, String> {
 
 /// Import binary or ASCII STL, auto-detected from the data. The indexed result
 /// welds duplicate vertices on a 1e-6 grid and recomputes normals on demand.
+/// ASCII STL may start with a UTF-8 byte-order mark, which Windows editors and
+/// PowerShell 5.1 `-Encoding UTF8` add to text files.
 pub fn import_stl_with_format(data: &[u8]) -> Result<(Mesh, StlFormat), String> {
     if data.is_empty() {
         return Err("empty STL input".into());
@@ -282,13 +284,16 @@ pub fn import_stl_with_format(data: &[u8]) -> Result<(Mesh, StlFormat), String> 
             return parse_binary_stl(data, count).map(|m| (m, StlFormat::Binary));
         }
     }
-    let trimmed = data
+    // Only ASCII STL can carry a BOM: a binary STL matches 84 + 50*n exactly
+    // and was already handled above, so its 80-byte header is never shifted.
+    let after_bom = data.strip_prefix(&[0xEF, 0xBB, 0xBF][..]).unwrap_or(data);
+    let trimmed = after_bom
         .iter()
         .position(|b| !b.is_ascii_whitespace())
-        .map(|i| &data[i..])
+        .map(|i| &after_bom[i..])
         .unwrap_or(&[]);
     if trimmed.len() >= 5 && trimmed[..5].eq_ignore_ascii_case(b"solid") {
-        if let Ok(text) = std::str::from_utf8(data) {
+        if let Ok(text) = std::str::from_utf8(trimmed) {
             return parse_ascii_stl(text).map(|m| (m, StlFormat::Ascii));
         }
         return Err("ASCII STL is not valid UTF-8".into());
@@ -358,6 +363,31 @@ mod tests {
         assert_eq!(back.vertices.len(), 8);
         assert_eq!(back.faces.len(), 12);
         assert!((back.volume() - 60.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn ascii_stl_with_utf8_bom_imports() {
+        // PowerShell 5.1 and Notepad save text with a UTF-8 BOM. The importer
+        // must look past it when sniffing for "solid".
+        let mesh = make_box(3.0, 4.0, 5.0).unwrap();
+        let text = export_stl_ascii(&mesh);
+        let mut with_bom = vec![0xEF, 0xBB, 0xBF];
+        with_bom.extend_from_slice(text.as_bytes());
+        let (back, fmt) = import_stl_with_format(&with_bom).unwrap();
+        assert_eq!(fmt, StlFormat::Ascii);
+        assert!(back.is_watertight());
+        assert_eq!(back.vertices.len(), 8);
+        assert_eq!(back.faces.len(), 12);
+        assert!((back.volume() - 60.0).abs() < 1e-3);
+
+        // A binary STL keeps its exact 84 + 50*n layout; even if its free-form
+        // header happens to start with those three bytes it is still binary.
+        let mut binary = export_stl_binary(&mesh);
+        binary[..3].copy_from_slice(&[0xEF, 0xBB, 0xBF]);
+        let (back, fmt) = import_stl_with_format(&binary).unwrap();
+        assert_eq!(fmt, StlFormat::Binary);
+        assert_eq!(back.faces.len(), 12);
+        assert!(back.is_watertight());
     }
 
     #[test]
