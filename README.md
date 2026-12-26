@@ -1,7 +1,7 @@
 # millmesh
 
 [![CI](https://img.shields.io/badge/CI-passing-brightgreen)](.github/workflows/ci.yml)
-[![tests](https://img.shields.io/badge/tests-61%20passing-brightgreen)](#tests)
+[![tests](https://img.shields.io/badge/tests-62%20passing-brightgreen)](#tests)
 [![release binary](https://img.shields.io/badge/release%20binary-350%20KiB-blue)](#benchmarks)
 [![dependencies](https://img.shields.io/badge/dependencies-0-blueviolet)](#architecture)
 [![MCP](https://img.shields.io/badge/MCP-stdio-8a2be2)](#mcp-server)
@@ -373,9 +373,9 @@ Current result (Rust 1.100.1, Windows 11):
 
 - **49 unit tests** — primitives counts/volumes/areas, watertightness, transforms, CSG volumes + watertight repair, STL binary/ASCII round-trips, OBJ structure, JSON parser/serializer, DSL lexer/parser/evaluator/errors/export sandbox/UTF-8 BOM handling, MCP base64, protocol dispatch, tool calls, `mesh_info` exactly-one-source enforcement, and in-process framing.
 - **5 CLI integration tests** — real binary: `eval`, `run` on all four examples, `info` on binary and ASCII STL, REPL persistence/exports/reset, UTF-8 BOM scene files, help/version/error paths.
-- **4 docs regression tests** — execute all seven `mm` blocks in `docs/DSL_GUIDE.md`, all five `docs/SHOWCASE.md` scenes and both `README.md` scenes verbatim through `millmesh run`; verify SHOWCASE metrics against the printed tables and re-import every exported STL; guard against stale placement/tolerance text, NUL bytes and `mesh_info` tool-name typos.
+- **5 docs regression tests** — execute all seven `mm` blocks in `docs/DSL_GUIDE.md`, all five `docs/SHOWCASE.md` scenes and both `README.md` scenes verbatim through `millmesh run`; verify SHOWCASE metrics against the printed tables and re-import every exported STL; guard against stale placement/tolerance text, NUL bytes and `mesh_info` tool-name typos; check that every internal markdown anchor link resolves to its GitHub-style heading slug.
 - **3 MCP stdio integration tests** — real binary session with newline-delimited framing (initialize, notification, tools/list, all four tools, ping), a `Content-Length` framed exchange, and `mesh_info` multiple-source rejection plus BOM-prefixed DSL input.
-- Total: **61 tests passing** in roughly 7 seconds of test execution.
+- Total: **62 tests passing** in roughly 7 seconds of test execution.
 
 Selected guarantees enforced by tests:
 - `box(3,4,5)`: 8 vertices, 12 triangles, volume 60, area 94, watertight.
