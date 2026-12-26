@@ -1,7 +1,7 @@
 //! Mesh file I/O: binary STL, ASCII STL and Wavefront OBJ export; binary and
 //! ASCII STL import.
 
-use crate::mesh::{quantize, Mesh, Vec3};
+use crate::mesh::{canonicalize_within, quantize, Mesh, Vec3};
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
@@ -168,7 +168,42 @@ impl MeshBuilder {
     }
 
     fn finish(self) -> Mesh {
-        Mesh::new(self.vertices, self.faces)
+        // `intern` dedupes on the quantization grid, which misses copies of a
+        // vertex that straddle a cell boundary. Canonicalize with neighbour
+        // lookup so every pair within IMPORT_WELD_TOL shares one vertex, and
+        // drop faces that collapse when its corners merge.
+        let canonical = canonicalize_within(&self.vertices, IMPORT_WELD_TOL);
+        // canonicalize_within renumbers representatives in order of first
+        // appearance; recover the coordinate each representative stands for.
+        let mut rep_coords: Vec<Vec3> = Vec::new();
+        for (index, &representative) in canonical.iter().enumerate() {
+            if representative as usize == rep_coords.len() {
+                rep_coords.push(self.vertices[index]);
+            }
+        }
+        let mut remap: Vec<Option<u32>> = vec![None; rep_coords.len()];
+        let mut vertices: Vec<Vec3> = Vec::new();
+        let mut faces: Vec<[u32; 3]> = Vec::with_capacity(self.faces.len());
+        for face in &self.faces {
+            let mut mapped = [0u32; 3];
+            for (slot, &index) in face.iter().enumerate() {
+                let representative = canonical[index as usize] as usize;
+                let new_index = match remap[representative] {
+                    Some(id) => id,
+                    None => {
+                        let id = vertices.len() as u32;
+                        vertices.push(rep_coords[representative]);
+                        remap[representative] = Some(id);
+                        id
+                    }
+                };
+                mapped[slot] = new_index;
+            }
+            if mapped[0] != mapped[1] && mapped[1] != mapped[2] && mapped[0] != mapped[2] {
+                faces.push(mapped);
+            }
+        }
+        Mesh::new(vertices, faces)
     }
 }
 
@@ -323,6 +358,41 @@ mod tests {
         assert_eq!(back.vertices.len(), 8);
         assert_eq!(back.faces.len(), 12);
         assert!((back.volume() - 60.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn ascii_stl_welds_vertices_across_grid_boundary() {
+        // Copies of the same corner that differ by 2e-7 land in different
+        // 1e-6 quantization cells (0.4 rounds down, 0.6 rounds up). The
+        // importer must still weld them into one watertight cube.
+        let mesh = make_box(1.0, 1.0, 1.0).unwrap();
+        let normals = mesh.face_normals();
+        let mut text = String::from("solid boundary\n");
+        for (fi, face) in mesh.faces.iter().enumerate() {
+            let n = normals[fi];
+            text.push_str(&format!(
+                "facet normal {} {} {}\n  outer loop\n",
+                n[0], n[1], n[2]
+            ));
+            let offset = if fi % 2 == 0 { 4e-7 } else { 6e-7 };
+            for &vi in face {
+                let v = mesh.vertices[vi as usize];
+                text.push_str(&format!(
+                    "    vertex {:.9} {:.9} {:.9}\n",
+                    v[0] + offset,
+                    v[1] + offset,
+                    v[2] + offset
+                ));
+            }
+            text.push_str("  endloop\nendfacet\n");
+        }
+        text.push_str("endsolid boundary\n");
+
+        let back = import_stl(text.as_bytes()).unwrap();
+        assert_eq!(back.vertices.len(), 8);
+        assert_eq!(back.faces.len(), 12);
+        assert!(back.is_watertight());
+        assert!((back.volume() - 1.0).abs() < 1e-5);
     }
 
     #[test]
