@@ -220,10 +220,23 @@ fn bracket_depth(source: &str) -> i32 {
     let mut chars = source.chars().peekable();
     let mut in_string = false;
     let mut in_line_comment = false;
+    // The lexer allows nested /* ... */ comments, so the REPL has to skip them
+    // too: a parenthesis inside one is prose, not an open call waiting for input.
+    let mut block_comment_depth = 0usize;
     while let Some(c) = chars.next() {
         if in_line_comment {
             if c == '\n' {
                 in_line_comment = false;
+            }
+            continue;
+        }
+        if block_comment_depth > 0 {
+            if c == '/' && chars.peek() == Some(&'*') {
+                chars.next();
+                block_comment_depth += 1;
+            } else if c == '*' && chars.peek() == Some(&'/') {
+                chars.next();
+                block_comment_depth -= 1;
             }
             continue;
         }
@@ -238,7 +251,14 @@ fn bracket_depth(source: &str) -> i32 {
         match c {
             '"' => in_string = true,
             '#' => in_line_comment = true,
-            '/' if chars.peek() == Some(&'/') => in_line_comment = true,
+            '/' => match chars.peek() {
+                Some(&'/') => in_line_comment = true,
+                Some(&'*') => {
+                    chars.next();
+                    block_comment_depth = 1;
+                }
+                _ => {}
+            },
             '(' | '[' => depth += 1,
             ')' | ']' => depth -= 1,
             _ => {}

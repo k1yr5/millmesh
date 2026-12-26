@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- The REPL ignores brackets inside `/* ... */` block comments when deciding whether an expression continues on the next line. A comment like `/* ( */` used to keep the buffer open, so the following lines were merged into one program and `:` commands such as `:vars` failed to parse.
 - The "question 11" links in `docs/DSL_GUIDE.md`, `docs/FAQ.md` and `docs/SHOWCASE.md` now point at the anchor the FAQ heading actually generates (`#11-my-boolean-result-has-artifacts-or-watertight-false-what-now`); the old target stopped at the top of the page. `tests/docs.rs` now fails when an internal markdown anchor link does not resolve.
 
 User-visible changes merged after 0.1.0 are recorded here until the next release.
