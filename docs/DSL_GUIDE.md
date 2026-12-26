@@ -336,7 +336,7 @@ operands overlap cleanly and degrades predictably when they don't:
   probably too heavy.
 
 If `watertight` is `false`, see
-[FAQ question 11](FAQ.md#11-my-boolean-result-has-artifacts-or-watertightfalse-what-now)
+[FAQ question 11](FAQ.md#11-my-boolean-result-has-artifacts-or-watertight-false-what-now)
 for the checklist (overshoot, tangency, scale, slivers, T-junctions).
 
 An `intersection` of two solids that don't overlap returns an **empty mesh**

@@ -36,7 +36,7 @@ the language tutorial and `examples/` for four more scenes.)
 > - **Verify before printing:** every scene here prints `"watertight": true`
 >   and its exported binary STL re-imports as watertight with `millmesh info`.
 >   If yours doesn't, see
->   [FAQ question 11](FAQ.md#11-my-boolean-result-has-artifacts-or-watertightfalse-what-now).
+>   [FAQ question 11](FAQ.md#11-my-boolean-result-has-artifacts-or-watertight-false-what-now).
 
 | # | Part | Primitives used | CSG calls | Measured volume | Bounding box (mm) | Triangles |
 |---|---|---|---:|---:|---|---:|
