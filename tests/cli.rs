@@ -142,8 +142,10 @@ fn run_all_examples_and_info_json() {
 fn repl_persists_variables_and_exports() {
     let root = temp_dir("repl");
     let out = root.join("out");
+    // Brackets inside /* ... */ comments are prose. They used to hold the
+    // multi-line buffer open, so the following lines ran together at EOF.
     let script = format!(
-        "b = box(10, 10, 4);\nvolume(b)\n:vars\n:out {}\nexport(b, \"b.stl\");\n:reset\n:vars\nvolume(box(1, 1, 1))\n:quit\n",
+        "/* ( [ */\nb = box(10, 10, 4);\nvolume(b)\n:vars\n:out {}\nexport(b, \"b.stl\");\n:reset\n:vars\n/* ) */\nvolume(box(1, 1, 1))\n:quit\n",
         out.to_string_lossy()
     );
     let mut child = Command::new(bin())
