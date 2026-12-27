@@ -250,6 +250,9 @@ fn parse_ascii_stl(text: &str) -> Result<Mesh, String> {
             coords.push(p);
         } else if tok.eq_ignore_ascii_case("endsolid") {
             saw_end = true;
+            // The solid ends here; any tokens after `endsolid` are not part of
+            // its geometry (and must not be counted as extra vertex records).
+            break;
         }
     }
     if !saw_end {
@@ -441,6 +444,20 @@ mod tests {
             assert_eq!(parts.len(), 4);
         }
         assert!(obj.contains("o millmesh"));
+    }
+
+    #[test]
+    fn ascii_stl_ignores_vertices_after_endsolid() {
+        let mesh = make_box(3.0, 4.0, 5.0).unwrap();
+        let mut text = export_stl_ascii(&mesh);
+        // A complete stray triangle appended after the closing marker must not
+        // be imported as part of the solid.
+        text.push_str("vertex 100 100 100\nvertex 101 100 100\nvertex 100 101 100\n");
+        let back = import_stl(text.as_bytes()).unwrap();
+        assert_eq!(back.vertices.len(), 8);
+        assert_eq!(back.faces.len(), 12);
+        assert!(back.is_watertight());
+        assert!((back.volume() - 60.0).abs() < 1e-3);
     }
 
     #[test]
