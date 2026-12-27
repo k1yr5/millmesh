@@ -556,4 +556,25 @@ mod tests {
         assert_eq!(fallback[0], fallback[1]);
         assert!(canonicalize_within(&[], 1e-6).is_empty());
     }
+
+    #[test]
+    fn rotation_follows_x_then_y_then_z_order() {
+        // A single vertex pins down the composition order documented on
+        // rotated(): Rx(90) maps [0,1,0] -> [0,0,1], then Ry(90) maps that
+        // -> [1,0,0]. Applying X last would leave the vertex at [0,0,1].
+        let p = Mesh::new(vec![[0.0, 1.0, 0.0]], vec![])
+            .rotated(90.0, 90.0, 0.0)
+            .vertices[0];
+        assert!((p[0] - 1.0).abs() < 1e-12);
+        assert!(p[1].abs() < 1e-12);
+        assert!(p[2].abs() < 1e-12);
+
+        // An arbitrary combined rotation is rigid: volume, area and
+        // watertightness of the box are unchanged.
+        let m = cube();
+        let turned = m.rotated(30.0, 40.0, 50.0);
+        assert!((turned.volume() - 48.0).abs() < 1e-9);
+        assert!((turned.surface_area() - 88.0).abs() < 1e-9);
+        assert!(turned.is_watertight());
+    }
 }
