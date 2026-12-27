@@ -470,4 +470,19 @@ mod tests {
         assert!(import_stl(b"solid x\nvertex 0 0 0\nendsolid x\n").is_err());
         assert!(import_stl(b"solid x\n").is_err());
     }
+
+    #[test]
+    fn binary_stl_with_solid_header_is_not_misread_as_ascii() {
+        // Some exporters write ASCII-looking text into the 80-byte binary
+        // header. Detection must check the exact byte count (84 + 50*n) first
+        // so such a file is still routed to the binary parser.
+        let mesh = make_box(10.0, 20.0, 30.0).unwrap();
+        let mut bytes = export_stl_binary(&mesh);
+        bytes[..22].copy_from_slice(b"solid exported by cad\n");
+        let (back, format) = import_stl_with_format(&bytes).unwrap();
+        assert_eq!(format, StlFormat::Binary);
+        assert_eq!(back.vertices.len(), 8);
+        assert_eq!(back.faces.len(), 12);
+        assert!((back.volume() - 6000.0).abs() < 1e-3);
+    }
 }
