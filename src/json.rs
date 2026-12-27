@@ -552,6 +552,19 @@ mod tests {
     }
 
     #[test]
+    fn out_of_range_numbers_are_rejected() {
+        for bad in ["1e999", "-1e999", "1e309"] {
+            let err = Json::parse(bad).unwrap_err();
+            assert!(
+                err.contains("out of range"),
+                "expected out-of-range error for {bad:?}, got {err:?}"
+            );
+        }
+        assert_eq!(Json::parse("1e308").unwrap().as_f64(), Some(1e308));
+        assert_eq!(Json::parse("-0").unwrap().as_f64(), Some(0.0));
+    }
+
+    #[test]
     fn non_finite_numbers_serialize_as_null() {
         let v = Json::Arr(vec![Json::Num(f64::NAN), Json::Num(f64::INFINITY)]);
         assert_eq!(v.to_string(), "[null,null]");
