@@ -412,3 +412,38 @@ fn cmd_repl(args: &[String]) -> Result<ExitCode, String> {
     }
     Ok(ExitCode::SUCCESS)
 }
+
+#[cfg(test)]
+mod bracket_depth_tests {
+    use super::bracket_depth;
+
+    #[test]
+    fn plain_open_and_close_brackets() {
+        assert_eq!(bracket_depth("box(10, 20,"), 1);
+        assert_eq!(bracket_depth("box(10, 20)"), 0);
+        assert_eq!(bracket_depth("a = [1, [2, 3],"), 1);
+        assert_eq!(bracket_depth("a = [1, [2, 3]]"), 0);
+    }
+
+    #[test]
+    fn brackets_inside_strings_are_ignored() {
+        assert_eq!(bracket_depth("print(\"(not a call\")"), 0);
+        assert_eq!(bracket_depth("print(\"(\")"), 0);
+        // An escaped backslash ends the escape, so the quote after it closes the string.
+        assert_eq!(bracket_depth("\"a\\\\\" + box(1,"), 1);
+        // An escaped quote does not close the string, so the '(' stays prose.
+        assert_eq!(bracket_depth("\"a\\\"(\""), 0);
+    }
+
+    #[test]
+    fn brackets_inside_comments_are_ignored() {
+        assert_eq!(bracket_depth("box(1, 2) # trailing ("), 0);
+        assert_eq!(bracket_depth("box(1, // (\n 2,"), 1);
+        assert_eq!(bracket_depth("/* ( [ */ box(1,"), 1);
+        // Block comments nest, so the inner close does not end the outer comment.
+        assert_eq!(bracket_depth("/* outer /* inner ) */ still ( */"), 0);
+        assert_eq!(bracket_depth("/* outer /* inner */ ( */ box(1,"), 1);
+        // A line comment marker inside a block comment does not hide its close.
+        assert_eq!(bracket_depth("/* // */ box(1,"), 1);
+    }
+}
