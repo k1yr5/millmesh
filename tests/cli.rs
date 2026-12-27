@@ -220,6 +220,14 @@ fn utf8_bom_scene_is_accepted() {
 
 #[test]
 fn help_version_and_cli_errors() {
+    // Running with no arguments should print usage and exit cleanly, matching --help.
+    let o = run(&[]);
+    assert!(o.status.success());
+    assert!(o.stderr.is_empty());
+    let usage = String::from_utf8_lossy(&o.stdout);
+    assert!(usage.contains("USAGE:"));
+    assert!(usage.contains("millmesh run <scene.mm>"));
+
     let o = run(&["--version"]);
     assert!(o.status.success());
     assert!(String::from_utf8_lossy(&o.stdout).starts_with("millmesh 0.1.0"));
