@@ -485,4 +485,20 @@ mod tests {
         assert_eq!(back.faces.len(), 12);
         assert!((back.volume() - 6000.0).abs() < 1e-3);
     }
+
+    #[test]
+    fn ascii_stl_with_leading_whitespace_imports() {
+        // Detection trims ASCII whitespace before looking for the "solid"
+        // keyword, so a text file with a blank line or indentation up front
+        // must still import.
+        let mesh = make_box(3.0, 4.0, 5.0).unwrap();
+        let mut text = String::from("\r\n  \t\n");
+        text.push_str(&export_stl_ascii(&mesh));
+        let (back, format) = import_stl_with_format(text.as_bytes()).unwrap();
+        assert_eq!(format, StlFormat::Ascii);
+        assert_eq!(back.vertices.len(), 8);
+        assert_eq!(back.faces.len(), 12);
+        assert!(back.is_watertight());
+        assert!((back.volume() - 60.0).abs() < 1e-3);
+    }
 }
