@@ -531,4 +531,29 @@ mod tests {
         collapsed.vertices[1] = collapsed.vertices[0];
         assert!(!collapsed.is_watertight());
     }
+
+    #[test]
+    fn canonicalize_merges_across_cell_boundaries() {
+        // Two points straddling a rounding boundary in the quantized grid must
+        // still weld, as called out in the canonicalize_within docs.
+        let pts = [
+            [4.0390625, 0.0, 0.0],
+            [4.039062499999999, 0.0, 0.0],
+            [9.0, 0.0, 0.0],
+        ];
+        let ids = canonicalize_within(&pts, 1e-6);
+        assert_eq!(ids[0], ids[1]);
+        assert_ne!(ids[0], ids[2]);
+        assert_eq!(ids[2], 1);
+
+        // Points just outside the tolerance stay separate.
+        let far = canonicalize_within(&[[0.0, 0.0, 0.0], [2.5e-6, 0.0, 0.0]], 1e-6);
+        assert_ne!(far[0], far[1]);
+
+        // A non-positive tolerance falls back to the 1e-9 default instead of
+        // dividing by zero.
+        let fallback = canonicalize_within(&[[0.0, 0.0, 0.0], [5e-10, 0.0, 0.0]], 0.0);
+        assert_eq!(fallback[0], fallback[1]);
+        assert!(canonicalize_within(&[], 1e-6).is_empty());
+    }
 }
