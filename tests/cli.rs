@@ -262,3 +262,26 @@ fn help_version_and_cli_errors() {
     assert!(!o.status.success());
     assert!(String::from_utf8_lossy(&o.stderr).contains("unknown option"));
 }
+
+#[test]
+fn out_flag_equals_form_and_missing_value_are_handled() {
+    let root = temp_dir("outeq");
+    let out_str = root.to_string_lossy().into_owned();
+    let flag = format!("--out={out_str}");
+    let o = run(&["eval", "export(box(2, 3, 4), \"b.stl\")", &flag]);
+    assert!(
+        o.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    assert!(root.join("b.stl").exists());
+
+    let o = run(&["eval", "1 + 1", "--out="]);
+    assert!(!o.status.success());
+    assert!(String::from_utf8_lossy(&o.stderr).contains("--out requires a directory"));
+
+    let o = run(&["eval", "1 + 1", "--out"]);
+    assert!(!o.status.success());
+    assert!(String::from_utf8_lossy(&o.stderr).contains("--out requires a directory"));
+    let _ = fs::remove_dir_all(&root);
+}
