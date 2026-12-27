@@ -536,6 +536,11 @@ fn docs_have_no_nul_bytes_or_stale_markers() {
         demo.contains("prints nothing at startup") && demo.contains("--out out"),
         "DEMO_SCRIPT.md should describe silent MCP startup and real --out usage"
     );
+    let glossary = fs::read_to_string("extras/glossary.md").unwrap();
+    assert!(
+        !glossary.contains("1e-5") && glossary.contains("`2e-6`"),
+        "extras/glossary.md contains outdated watertight tolerance text"
+    );
 }
 
 /// GitHub-style heading anchor: lowercase, punctuation dropped, spaces become hyphens.
