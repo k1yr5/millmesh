@@ -481,4 +481,33 @@ mod tests {
         assert!(!met.watertight);
         assert_eq!(met.bbox_min, [0.0; 3]);
     }
+
+    #[test]
+    fn rejects_invalid_geometry_and_non_finite_input() {
+        // bounds() on an empty mesh must give zeros on both ends, not infinities.
+        let empty = Mesh::new(vec![], vec![]);
+        assert_eq!(empty.bounds(), ([0.0; 3], [0.0; 3]));
+
+        // reversed() flips the signed volume but keeps the enclosed volume.
+        let m = cube();
+        let flipped = m.reversed();
+        assert!((flipped.signed_volume() + m.signed_volume()).abs() < 1e-9);
+        assert!((flipped.volume() - m.volume()).abs() < 1e-9);
+        assert!(flipped.is_watertight());
+
+        // Non-finite scale factors and mirror normals are errors, not NaN geometry.
+        assert!(m.scaled(f64::NAN, 1.0, 1.0).is_err());
+        assert!(m.scaled(1.0, f64::INFINITY, 1.0).is_err());
+        assert!(m.mirrored([f64::NAN, 0.0, 0.0]).is_err());
+
+        // A face pointing past the vertex list fails the watertight check instead of panicking.
+        let mut bad = cube();
+        bad.faces.push([0, 1, 99]);
+        assert!(!bad.is_watertight());
+
+        // Collapsing a vertex to zero area must also fail the watertight check.
+        let mut collapsed = cube();
+        collapsed.vertices[1] = collapsed.vertices[0];
+        assert!(!collapsed.is_watertight());
+    }
 }
