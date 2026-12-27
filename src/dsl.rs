@@ -359,28 +359,38 @@ impl Lexer {
                         '/' => out.push('/'),
                         '0' => out.push('\0'),
                         'u' => {
-                            let mut code = 0u32;
-                            for _ in 0..4 {
-                                let Some(h) = self.bump() else {
+                            let hi = self.lex_hex4(line, col)?;
+                            let code = if (0xD800..=0xDBFF).contains(&hi) {
+                                // UTF-16 surrogate pair: high surrogate followed by `\u` + low surrogate.
+                                if self.bump() != Some('\\') || self.bump() != Some('u') {
                                     return Err(DslError::new(
                                         line,
                                         col,
-                                        "truncated \\u escape in string",
+                                        "unpaired high surrogate in \\u escape",
                                     ));
-                                };
-                                let Some(d) = h.to_digit(16) else {
+                                }
+                                let lo = self.lex_hex4(line, col)?;
+                                if !(0xDC00..=0xDFFF).contains(&lo) {
                                     return Err(DslError::new(
-                                        self.line,
-                                        self.col,
-                                        "invalid hex digit in \\u escape",
+                                        line,
+                                        col,
+                                        "invalid low surrogate in \\u escape",
                                     ));
-                                };
-                                code = code * 16 + d;
-                            }
+                                }
+                                0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00)
+                            } else if (0xDC00..=0xDFFF).contains(&hi) {
+                                return Err(DslError::new(
+                                    line,
+                                    col,
+                                    "unpaired low surrogate in \\u escape",
+                                ));
+                            } else {
+                                hi
+                            };
                             let Some(ch) = char::from_u32(code) else {
                                 return Err(DslError::new(
-                                    self.line,
-                                    self.col,
+                                    line,
+                                    col,
                                     "invalid unicode scalar in \\u escape",
                                 ));
                             };
@@ -398,6 +408,24 @@ impl Lexer {
                 c => out.push(c),
             }
         }
+    }
+
+    fn lex_hex4(&mut self, line: usize, col: usize) -> Result<u32, DslError> {
+        let mut code = 0u32;
+        for _ in 0..4 {
+            let Some(h) = self.bump() else {
+                return Err(DslError::new(line, col, "truncated \\u escape in string"));
+            };
+            let Some(d) = h.to_digit(16) else {
+                return Err(DslError::new(
+                    self.line,
+                    self.col,
+                    "invalid hex digit in \\u escape",
+                ));
+            };
+            code = code * 16 + d;
+        }
+        Ok(code)
     }
 }
 
@@ -2147,5 +2175,20 @@ mod tests {
             runner.run("\u{feff}volume(box(2, 3, 4))").unwrap().value,
             Value::Num(24.0)
         );
+    }
+
+    #[test]
+    fn unicode_surrogate_pairs_in_string_escapes() {
+        let res = eval(r#"print("\u0041\u00e9\uD83D\uDE00")"#).unwrap();
+        assert_eq!(res.prints, vec!["A\u{e9}\u{1F600}".to_string()]);
+        for bad in [
+            r#""\uD83D""#,
+            r#""\uDE00""#,
+            r#""\uD83Dx""#,
+            r#""\uD83D\u0041""#,
+        ] {
+            let err = eval(bad).unwrap_err();
+            assert!(err.message.contains("surrogate"), "{bad}: {err}");
+        }
     }
 }
