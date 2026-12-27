@@ -66,7 +66,7 @@ In millmesh 0.1.0, OBJ is **export only**: the exporter triangulates and writes 
 
 ### Plane tolerance
 
-The small distance within which a point counts as lying exactly on a plane during CSG. millmesh uses `1e-6` model units. Points closer than that are treated as coplanar rather than in front of or behind a face, and output vertices are welded on a `1e-6` grid. This is what makes the kernel deterministic with floating-point arithmetic, and it is why coordinates should sit in a millimetre-like range (roughly `0.1` to `1000`). Micro-metre-scale models make every feature "on the plane"; kilometre-scale models make round-off larger than the tolerance.
+The small distance within which a point counts as lying exactly on a plane during CSG. millmesh uses `1e-6` model units. Points closer than that are treated as coplanar rather than in front of or behind a face, and output vertices are welded with a 27-neighbour spatial hash at `2e-6` Euclidean distance. This is what makes the kernel deterministic with floating-point arithmetic, and it is why coordinates should sit in a millimetre-like range (roughly `0.1` to `1000`). Micro-metre-scale models make every feature "on the plane"; kilometre-scale models make round-off larger than the tolerance.
 
 ### Primitives
 
@@ -76,7 +76,7 @@ Placement follows the usual OpenSCAD-style convention: `box`, `cylinder`, `cone`
 
 ### Quantization (vertex welding)
 
-Snapping nearby coordinates onto a coarse grid so that "the same point computed twice" becomes the same key. millmesh quantizes vertices at `1e-6` model units when welding CSG output and imported STL, and at `1e-5` by default when checking watertightness. Welding is what lets an edge-pairing check recognize that two triangles meet along an edge even when floating-point rounding moved the shared corners apart by a tiny amount. Choose features well above the tolerance: a 0.000005 mm gap is noise, not geometry.
+Snapping nearby coordinates onto a coarse grid so that "the same point computed twice" becomes the same key. millmesh welds vertices with a 27-neighbour spatial hash at `2e-6` Euclidean distance after CSG, welds imported STL at `1e-6` model units, and uses `2e-6` by default when checking watertightness. Welding is what lets an edge-pairing check recognize that two triangles meet along an edge even when floating-point rounding moved the shared corners apart by a tiny amount. Choose features well above the tolerance: a 0.000005 mm gap is noise, not geometry.
 
 ### SDF (signed distance field / function)
 
@@ -117,11 +117,11 @@ Operations that move or reshape a mesh without changing its topology: **translat
 
 ### Unit conventions
 
-millmesh treats **1 model unit as 1 millimetre** by convention. All lengths in the DSL, CLI, MCP tools, and Rust API are in those units; volume is therefore cubic millimetres and surface area is square millimetres. STL and OBJ carry no unit metadata, so nothing rescales your model on export: a box modelled as 40 x 20 x 5 arrives in the slicer as 40 mm x 20 mm x 5 mm, which is what most slicers assume. If your drawing is in inches, multiply by 25.4 before modelling (or in a variable). Keep coordinates in the roughly `0.1` to `1000` range so the `1e-6` CSG tolerance and `1e-5` watertight tolerance behave. See [print-tolerances.md](print-tolerances.md) for typical millimetre clearances.
+millmesh treats **1 model unit as 1 millimetre** by convention. All lengths in the DSL, CLI, MCP tools, and Rust API are in those units; volume is therefore cubic millimetres and surface area is square millimetres. STL and OBJ carry no unit metadata, so nothing rescales your model on export: a box modelled as 40 x 20 x 5 arrives in the slicer as 40 mm x 20 mm x 5 mm, which is what most slicers assume. If your drawing is in inches, multiply by 25.4 before modelling (or in a variable). Keep coordinates in the roughly `0.1` to `1000` range so the `1e-6` CSG plane tolerance and the `2e-6` weld and watertight tolerances behave. See [print-tolerances.md](print-tolerances.md) for typical millimetre clearances.
 
 ### Watertight
 
-A mesh with no open boundary: every edge is shared by exactly two triangles, each traversed once in each direction. millmesh's test quantizes vertices on a tolerance grid (`1e-5` model units by default) and requires every directed triangle edge to occur exactly once with exactly one opposite edge, and it rejects degenerate triangles. Closed primitives and clean booleans pass; an STL missing one facet fails.
+A mesh with no open boundary: every edge is shared by exactly two triangles, each traversed once in each direction. millmesh's test canonicalizes vertices with a spatial hash (`2e-6` Euclidean tolerance by default) and requires every directed triangle edge to occur exactly once with exactly one opposite edge, and it rejects degenerate triangles. Closed primitives and clean booleans pass; an STL missing one facet fails.
 
 Watertight is necessary, not sufficient. The check is an edge-level test, and it does not look for self-intersections, zero-thickness walls, internal cavities, or solids that touch only at a single vertex. Always read the `watertight` field in the metrics, and inspect the result in a viewer or slicer before printing anything expensive.
 
