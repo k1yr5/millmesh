@@ -143,7 +143,7 @@ Measured output: `5265.239146911092` (volume, mm³), `true 2372` (watertight, tr
 
 | Area | Surface |
 |---|---|
-| Primitives | `box(w,d,h)`, `sphere(r[,seg])`, `cylinder(r,h[,seg])`, `cone(r,h[,seg])`, `torus(R,r[,segR[,rSeg]])`, `wedge(w,d,h)`, `extrude(poly,height)`, `prism(poly,height)`, `revolve(profile,segments)` |
+| Primitives | `box(w,d,h)`, `sphere(r[,seg])`, `cylinder(r,h[,seg])`, `cone(r,h[,seg])`, `torus(R,r[,segR[,rSeg]])`, `wedge(w,d,h)`, `extrude(poly,height)`, `prism(poly,height)`, `revolve(profile[,segments])` (default 32) |
 | Mesh methods | `.translate(x,y,z)`, `.rotate(rx,ry,rz)`, `.scale(s)` / `.scale(sx,sy,sz)`, `.mirror("x"｜"y"｜"z"｜[nx,ny,nz])` / `.mirror(nx,ny,nz)` |
 | CSG | `.union(x)` / `.add(x)`, `.sub(x)` / `.subtract(x)` / `.difference(x)`, `.intersect(x)` / `.intersection(x)`; top-level `union/add(a,b)`, `difference/subtract(a,b)`, `intersection/intersect(a,b)` |
 | Queries | `volume(m)`, `surface_area(m)` / `area(m)`, `triangles(m)`, `vertices(m)`, `watertight(m)` / `is_watertight(m)`, `bbox(m)` → `[[minx,miny,minz],[maxx,maxy,maxz]]` |
