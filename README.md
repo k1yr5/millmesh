@@ -65,7 +65,7 @@ millmesh is an MIT-licensed, std-only mesh kernel aimed at exactly that gap. It 
 Requirements: Rust 1.74 or newer (edition 2021). Windows, Linux and macOS are supported; CI runs on Ubuntu and Windows.
 
 ```bash
-git clone <your-fork-or-repo-url> millmesh
+git clone https://github.com/k1yr5/millmesh.git millmesh
 cd millmesh
 cargo build --release
 
