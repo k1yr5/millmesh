@@ -227,13 +227,21 @@ fn parse_binary_stl(data: &[u8], count: usize) -> Result<Mesh, String> {
 }
 
 fn parse_ascii_stl(text: &str) -> Result<Mesh, String> {
-    let mut tokens = text.split_whitespace();
-    let Some(first) = tokens.next() else {
+    let mut header = text.split_whitespace();
+    let Some(first) = header.next() else {
         return Err("empty STL input".into());
     };
     if !first.eq_ignore_ascii_case("solid") {
         return Err("ASCII STL must start with 'solid'".into());
     }
+    // The rest of the `solid` line is the solid's name, not geometry. It may
+    // contain words like "vertex" or "endsolid", so skip the whole header
+    // line before scanning the token stream for facet records.
+    let body_start = text
+        .find(|c| c == '\n' || c == '\r')
+        .map(|i| i + 1)
+        .unwrap_or(text.len());
+    let mut tokens = text[body_start..].split_whitespace();
     let mut coords: Vec<Vec3> = Vec::new();
     let mut saw_end = false;
     while let Some(tok) = tokens.next() {
@@ -500,5 +508,24 @@ mod tests {
         assert_eq!(back.faces.len(), 12);
         assert!(back.is_watertight());
         assert!((back.volume() - 60.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn ascii_stl_solid_name_with_keywords_imports() {
+        // The name after `solid` is free text; words such as "vertex" or
+        // "endsolid" there must not be parsed as geometry keywords.
+        let mesh = make_box(3.0, 4.0, 5.0).unwrap();
+        let text = export_stl_ascii(&mesh);
+        for name in ["vertex", "endsolid"] {
+            let renamed = text
+                .replacen("solid millmesh", &format!("solid {name}"), 1)
+                .replacen("endsolid millmesh", &format!("endsolid {name}"), 1);
+            let (back, format) = import_stl_with_format(renamed.as_bytes()).unwrap();
+            assert_eq!(format, StlFormat::Ascii);
+            assert_eq!(back.vertices.len(), 8);
+            assert_eq!(back.faces.len(), 12);
+            assert!(back.is_watertight());
+            assert!((back.volume() - 60.0).abs() < 1e-3);
+        }
     }
 }
