@@ -577,4 +577,36 @@ mod tests {
         assert!((turned.surface_area() - 88.0).abs() < 1e-9);
         assert!(turned.is_watertight());
     }
+
+    #[test]
+    fn bad_or_degenerate_faces_yield_zero_normals() {
+        let m = Mesh::new(
+            vec![
+                [0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0],
+                [1.0, 1.0, 0.0],
+            ],
+            vec![[0, 1, 2], [0, 1, 1], [0, 1, 99]],
+        );
+        // A face indexing past the vertex list has no cross product.
+        assert!(m.face_cross([0, 1, 99]).is_none());
+
+        // Degenerate (zero-area) and out-of-range faces get a [0,0,0] normal
+        // instead of NaN, while the valid triangle keeps its unit normal.
+        let normals = m.face_normals();
+        assert_eq!(normals.len(), 3);
+        assert!((normals[0][2] - 1.0).abs() < 1e-12);
+        assert_eq!(normals[1], [0.0, 0.0, 0.0]);
+        assert_eq!(normals[2], [0.0, 0.0, 0.0]);
+
+        // surface_area skips bad faces and counts only the unit right triangle.
+        assert!((m.surface_area() - 0.5).abs() < 1e-12);
+
+        // vertex_normals leaves the unreferenced fourth vertex at zero.
+        let vn = m.vertex_normals();
+        assert_eq!(vn.len(), 4);
+        assert!((length(vn[0]) - 1.0).abs() < 1e-12);
+        assert_eq!(vn[3], [0.0, 0.0, 0.0]);
+    }
 }
