@@ -180,6 +180,12 @@ pub fn make_torus(
 ) -> Result<Mesh, String> {
     let big = positive("torus", "major radius", major_r)?;
     let small = positive("torus", "minor radius", minor_r)?;
+    if small >= big {
+        return Err(format!(
+            "torus(): minor radius must be smaller than major radius, got {} >= {}",
+            small, big
+        ));
+    }
     let sm = valid_segments("torus", seg_major)?;
     let sn = valid_segments("torus", seg_minor)?;
     let mut vertices = Vec::with_capacity(sm * sn);
@@ -629,6 +635,10 @@ mod tests {
         assert!(close(m.volume(), 2.0 * PI * PI * big * small * small, 0.02));
         assert!(close(m.surface_area(), 4.0 * PI * PI * big * small, 0.02));
         assert!(make_torus(10.0, 2.0, 2, 12).is_err());
+        // A tube at least as wide as the ring radius self-intersects and is not
+        // a closed torus, so it must be rejected just like a degenerate radius.
+        assert!(make_torus(10.0, 10.0, 24, 12).is_err());
+        assert!(make_torus(2.0, 10.0, 24, 12).is_err());
     }
 
     #[test]
