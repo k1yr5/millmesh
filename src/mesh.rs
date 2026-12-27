@@ -383,10 +383,14 @@ impl Mesh {
         if !normal.iter().all(|v| v.is_finite()) {
             return Err("mirror normal must be finite".into());
         }
-        let n = normalize(normal);
-        if length(n) < 0.5 {
+        // Scale by the largest component first so tiny or huge normals do not
+        // underflow/overflow to a zero vector in the length computation.
+        let scale = normal.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
+        if scale == 0.0 {
             return Err("mirror normal must be non-zero".into());
         }
+        let scaled = [normal[0] / scale, normal[1] / scale, normal[2] / scale];
+        let n = normalize(scaled);
         let vertices = self
             .vertices
             .iter()
@@ -499,6 +503,23 @@ mod tests {
         assert!(m.scaled(f64::NAN, 1.0, 1.0).is_err());
         assert!(m.scaled(1.0, f64::INFINITY, 1.0).is_err());
         assert!(m.mirrored([f64::NAN, 0.0, 0.0]).is_err());
+
+        // Tiny and huge finite normals point the same way as [1, 0, 0] instead
+        // of collapsing to zero in the length computation.
+        let unit = m.mirrored([1.0, 0.0, 0.0]).unwrap();
+        for normal in [[1e-200, 0.0, 0.0], [1e200, 0.0, 0.0]] {
+            let far = m.mirrored(normal).unwrap();
+            assert_eq!(far.vertices.len(), unit.vertices.len());
+            for (a, b) in far.vertices.iter().zip(unit.vertices.iter()) {
+                for k in 0..3 {
+                    assert!(
+                        (a[k] - b[k]).abs() < 1e-12,
+                        "normal {normal:?} gave {a:?}, expected {b:?}"
+                    );
+                }
+            }
+        }
+        assert!(m.mirrored([0.0, 0.0, 0.0]).is_err());
 
         // A face pointing past the vertex list fails the watertight check instead of panicking.
         let mut bad = cube();
