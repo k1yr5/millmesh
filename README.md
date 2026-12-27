@@ -2,7 +2,7 @@
 
 [![CI](https://img.shields.io/badge/CI-passing-brightgreen)](.github/workflows/ci.yml)
 [![tests](https://img.shields.io/badge/tests-76%20passing-brightgreen)](#tests)
-[![release binary](https://img.shields.io/badge/release%20binary-350%20KiB-blue)](#benchmarks)
+[![release binary](https://img.shields.io/badge/release%20binary-351%20KiB-blue)](#benchmarks)
 [![dependencies](https://img.shields.io/badge/dependencies-0-blueviolet)](#architecture)
 [![MCP](https://img.shields.io/badge/MCP-stdio-8a2be2)](#mcp-server)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
