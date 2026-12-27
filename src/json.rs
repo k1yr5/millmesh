@@ -575,4 +575,29 @@ mod tests {
         let v = Json::obj(vec![("z", Json::Num(1.0)), ("a", Json::Bool(true))]);
         assert_eq!(v.to_string(), r#"{"z":1,"a":true}"#);
     }
+
+    #[test]
+    fn nesting_depth_limit_allows_128_levels_and_rejects_129() {
+        let nested_arrays = |depth: usize| format!("{}0{}", "[".repeat(depth), "]".repeat(depth));
+        let ok = Json::parse(&nested_arrays(128)).expect("128 levels should parse");
+        let mut expected = Json::Num(0.0);
+        for _ in 0..128 {
+            expected = Json::Arr(vec![expected]);
+        }
+        assert_eq!(ok, expected);
+        for depth in [129, 200, 500] {
+            let err = Json::parse(&nested_arrays(depth)).unwrap_err();
+            assert!(
+                err.contains("nesting too deep"),
+                "depth {depth}: expected nesting error, got {err:?}"
+            );
+        }
+        // The same ceiling applies to nested objects, not just arrays.
+        let mut obj = String::from("1");
+        for _ in 0..129 {
+            obj = format!("{{\"a\":{obj}}}");
+        }
+        let err = Json::parse(&obj).unwrap_err();
+        assert!(err.contains("nesting too deep"), "object nest: got {err:?}");
+    }
 }
