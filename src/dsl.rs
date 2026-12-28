@@ -509,12 +509,23 @@ pub struct Program {
 /// the trailing semicolon after the final statement is optional.
 pub fn parse_program(source: &str) -> Result<Program, DslError> {
     let tokens = Lexer::new(source).tokenize()?;
-    Parser { tokens, pos: 0 }.parse_program()
+    Parser {
+        tokens,
+        pos: 0,
+        depth: 0,
+    }
+    .parse_program()
 }
+
+/// Maximum nesting depth of expressions (parentheses, list/call arguments and
+/// unary operators). The parser and evaluator are recursive, so unbounded
+/// nesting would otherwise overflow the call stack and abort the process.
+const MAX_EXPR_DEPTH: usize = 128;
 
 struct Parser {
     tokens: Vec<Token>,
     pos: usize,
+    depth: usize,
 }
 
 impl Parser {
@@ -634,6 +645,19 @@ impl Parser {
     }
 
     fn parse_unary(&mut self) -> Result<Expr, DslError> {
+        self.depth += 1;
+        if self.depth > MAX_EXPR_DEPTH {
+            return Err(Self::err(
+                self.peek(),
+                format!("expression nesting is too deep (limit {MAX_EXPR_DEPTH})"),
+            ));
+        }
+        let result = self.parse_unary_inner();
+        self.depth -= 1;
+        result
+    }
+
+    fn parse_unary_inner(&mut self) -> Result<Expr, DslError> {
         match self.peek().kind {
             Tok::Minus | Tok::Plus => {
                 let tok = self.advance();
