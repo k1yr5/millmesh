@@ -25,7 +25,7 @@ The first public release: a small, dependency-free, headless 3D modeling kernel 
   - Indexed triangle mesh (`f64` vertices, `u32` triangle indices) with outward, counter-clockwise winding and normals computed on demand, so cached normal data can never go stale.
   - Rigid and affine transforms: translate, rotate about fixed axes, scale, and mirror. Reflections and negative scales reverse winding so solids keep outward-facing normals and positive signed volume.
   - Measurements: volume (signed and absolute), surface area, triangle and vertex counts, axis-aligned bounding box, and face and area-weighted vertex normals.
-  - Watertightness check: vertices are welded on a `1e-5` tolerance grid by default and every directed triangle edge must appear exactly once with exactly one opposite edge; degenerate triangles fail the check.
+  - Watertightness check: vertices are canonicalized with a 27-neighbour spatial hash at a default `2e-6` Euclidean tolerance (matching the CSG weld tolerance; `is_watertight_with_tol` takes a custom value) and every directed triangle edge must appear exactly once with exactly one opposite edge; degenerate faces, repeated indices and zero-area triangles fail the check.
 - **Parametric primitives**
   - `box`, `sphere`, `cylinder`, `cone`, `torus`, and `wedge` primitives with configurable radii, heights, and segment counts (3–4096), each returning a closed mesh with consistent outward winding. `box`, `cylinder`, `cone`, `wedge`, and `extrude` are grounded at the origin and grow into +X, +Y, +Z; `sphere` and `torus` are centred on the origin.
   - `extrude` (aliased as `prism`) for simple 2D polygons, including concave outlines, triangulated by ear clipping and extruded from z = 0 to the given height.
