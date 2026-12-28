@@ -53,3 +53,28 @@ fn malformed_comments_and_out_of_range_numbers_are_rejected() {
     let err = parse_program("/* never closed").unwrap_err();
     assert!(err.message.contains("unterminated block comment"), "got: {err}");
 }
+
+#[test]
+fn deeply_nested_expressions_are_rejected_instead_of_overflowing_the_stack() {
+    // Moderate nesting still parses normally.
+    let ok = format!("x = {}1{};", "(".repeat(100), ")".repeat(100));
+    parse_program(&ok).expect("100 nested parentheses should parse");
+
+    // Runaway nesting used to exhaust the call stack and abort the process.
+    for src in [
+        format!("{}1{}", "(".repeat(10_000), ")".repeat(10_000)),
+        format!("x = {}1;", "[".repeat(10_000)),
+        format!("x = {}1;", "-".repeat(10_000)),
+        format!("print({}1{});", "(".repeat(5_000), ")".repeat(5_000)),
+    ] {
+        let err = parse_program(&src).expect_err("deep nesting should be rejected");
+        assert!(
+            err.message.contains("expression nesting is too deep"),
+            "unexpected error: {err}"
+        );
+    }
+
+    // A long flat chain stays iterative and must keep parsing.
+    let flat = format!("x = {}1;", "1 + ".repeat(2_000));
+    parse_program(&flat).expect("flat chains are not nested");
+}
